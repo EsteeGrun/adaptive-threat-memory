@@ -84,6 +84,55 @@ The project evaluates:
 
 Average forgetting measures how much performance drops on previous tasks after learning later tasks.
 
+## Project Workflow
+
+This project is organized as an end-to-end continual-learning pipeline for adaptive cyber threat detection.
+
+```text
+UNSW-NB15 Dataset
+        |
+        v
+Data Exploration and Baseline Models
+        |
+        v
+Sequential Task Stream Construction
+(Generic → Exploits → Fuzzers → DoS → Reconnaissance → Rare Attacks)
+        |
+        v
+Continual Learning Experiments
+- Naive Sequential SGD
+- Random Replay
+- Uncertainty Replay
+- Hybrid Replay
+        |
+        v
+Operational Evaluation
+- Catastrophic forgetting
+- Final Macro F1
+- Attack recall
+- False-positive rate
+- Precision and accuracy
+        |
+        v
+Threshold Tuning and Memory-Size Ablation
+        |
+        v
+Explainability Layer
+- Global coefficient-based feature importance
+- Local alert explanations
+- False-positive root-cause analysis
+        |
+        v
+Analyst Summary Layer
+- Rule-based SOC summaries
+- Prepared LLM prompt dataset
+- ChatGPT-assisted prototype summaries
+- Local OpenAI API script ready for future quota-enabled generation
+```
+
+The pipeline is designed to study not only whether a model can detect attacks, but whether it can continue learning new attack categories while retaining older knowledge and controlling analyst workload from false positives.
+
+
 ## Results
 
 | Method | Avg Forgetting | Avg Final Macro F1 | Avg Attack Recall | Avg False Positive Rate |
