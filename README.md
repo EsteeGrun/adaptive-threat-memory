@@ -187,3 +187,47 @@ These coefficient-based explanations are model-specific and should not be interp
 ![Top Normal Features](results/figures/v2_random_replay_top_normal_features.png)
 
 ![Feature Group Importance](results/figures/v2_random_replay_feature_group_importance.png)
+
+## Local Alert Explanations
+
+A local explanation layer was added for individual suspicious alerts. For each task, the system selects:
+
+- one true positive alert: a real attack correctly classified as attack
+- one false positive alert: normal traffic incorrectly classified as attack
+
+For each selected alert, the explanation computes local feature contributions using the final Random Replay SGD model.
+
+For a linear model, the local contribution is:
+
+```text
+transformed feature value × model coefficient
+
+## Local Alert Explanation Layer
+
+A local explanation layer was added for the final Random Replay SGD model.
+
+For each of the six tasks, the system selected:
+
+1. the highest-confidence true positive
+2. the highest-confidence false positive
+
+This produced 12 local alert explanations.
+
+| Alert ID | Case Type | Task | True Category | Attack Probability | Proto | Service | State | sbytes | dbytes | sttl | dttl |
+|---|---|---|---|---:|---|---|---|---:|---:|---:|---:|
+| alert_001 | True Positive | Generic | Generic | 1.0000 | tcp | - | FIN | 24148 | 4608159 | 62 | 252 |
+| alert_002 | False Positive | Generic | Normal | 1.0000 | tcp | - | FIN | 534 | 268 | 254 | 252 |
+| alert_003 | True Positive | Exploits | Exploits | 1.0000 | tcp | smtp | CON | 8457221 | 42150 | 62 | 252 |
+| alert_004 | False Positive | Exploits | Normal | 1.0000 | tcp | http | FIN | 810 | 1090 | 62 | 252 |
+| alert_005 | True Positive | Fuzzers | Fuzzers | 1.0000 | tcp | - | FIN | 1442 | 1522 | 254 | 252 |
+| alert_006 | False Positive | Fuzzers | Normal | 1.0000 | tcp | - | FIN | 6186 | 556 | 254 | 252 |
+| alert_007 | True Positive | DoS | DoS | 1.0000 | tcp | smtp | FIN | 10187247 | 51218 | 62 | 252 |
+| alert_008 | False Positive | DoS | Normal | 1.0000 | tcp | http | FIN | 912 | 1050 | 62 | 252 |
+| alert_009 | True Positive | Reconnaissance | Reconnaissance | 0.9999 | tcp | http | FIN | 3322 | 168722 | 62 | 252 |
+| alert_010 | False Positive | Reconnaissance | Normal | 1.0000 | tcp | http | FIN | 846 | 1088 | 62 | 252 |
+| alert_011 | True Positive | Rare Attacks | Analysis | 1.0000 | tcp | http | FIN | 832 | 1282 | 62 | 252 |
+| alert_012 | False Positive | Rare Attacks | Normal | 1.0000 | tcp | - | FIN | 2516 | 268 | 254 | 252 |
+
+This layer makes the project more SOC-relevant because it moves beyond global metrics and shows how individual alerts could be explained to an analyst.
+
+The repeated high-confidence false positives suggest that the model may be overconfident and should later be evaluated with probability calibration.

@@ -1,0 +1,13 @@
+alert_id,evaluated_on,row_index,true_label,attack_category,predicted_label,attack_probability,intercept,proto,service,state,dur,sbytes,dbytes,rate,sttl,dttl,case_type
+alert_001,task_1_generic,12734,1,Generic,1,1.0,-1.109328166208069,tcp,-,FIN,41.915348,24148,4608159,92.925388,62,252,true_positive
+alert_002,task_1_generic,59,0,Normal,1,0.9999999999999969,-1.109328166208069,tcp,-,FIN,0.629868,534,268,23.814515,254,252,false_positive
+alert_003,task_2_exploits,10444,1,Exploits,1,1.0,-1.109328166208069,tcp,smtp,CON,59.989513,8457221,42150,121.604587,62,252,true_positive
+alert_004,task_2_exploits,4099,0,Normal,1,1.0,-1.109328166208069,tcp,http,FIN,0.571399,810,1090,29.751541,62,252,false_positive
+alert_005,task_3_fuzzers,10528,1,Fuzzers,1,1.0,-1.109328166208069,tcp,-,FIN,32.022003,1442,1522,1.092998,254,252,true_positive
+alert_006,task_3_fuzzers,10564,0,Normal,1,0.9999999999994609,-1.109328166208069,tcp,-,FIN,1.104199,6186,556,26.263381,254,252,false_positive
+alert_007,task_4_dos,9230,1,DoS,1,1.0,-1.109328166208069,tcp,smtp,FIN,55.074406,10187247,51218,160.818803,62,252,true_positive
+alert_008,task_4_dos,5863,0,Normal,1,1.0,-1.109328166208069,tcp,http,FIN,0.695555,912,1050,27.316317,62,252,false_positive
+alert_009,task_5_reconnaissance,1008,1,Reconnaissance,1,0.9999942322488244,-1.109328166208069,tcp,http,FIN,3.239451,3322,168722,49.69978,62,252,true_positive
+alert_010,task_5_reconnaissance,629,0,Normal,1,1.0,-1.109328166208069,tcp,http,FIN,0.662717,846,1088,25.651976,62,252,false_positive
+alert_011,task_6_rare_attacks,961,1,Analysis,1,1.0,-1.109328166208069,tcp,http,FIN,0.589385,832,1282,28.843626,62,252,true_positive
+alert_012,task_6_rare_attacks,2992,0,Normal,1,0.99999999999999,-1.109328166208069,tcp,-,FIN,0.841166,2516,268,17.832389,254,252,false_positive
