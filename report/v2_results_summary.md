@@ -114,3 +114,19 @@ Threshold tuning improved Hybrid Replay substantially. At threshold 0.85, Hybrid
 However, Random Replay remained the strongest practical baseline. It achieved the highest final Macro F1 among the default methods, strong attack recall, low forgetting, and a false-positive rate below 0.10.
 
 The main research finding is that replay strategy and decision threshold jointly affect the operational tradeoff between catastrophic forgetting, attack recall, and false-positive control.
+## Random Replay Memory-Size Ablation
+
+A memory-size ablation was conducted for Random Replay using memory sizes of 1000, 3000, 6000, and 10000 examples.
+
+| Memory Size | Avg Forgetting | Avg Macro F1 | Avg Attack Recall | Avg False Positive Rate | Avg Precision |
+|---:|---:|---:|---:|---:|---:|
+| 1000 | 0.1093 | 0.8095 | 0.8349 | 0.1535 | 0.8660 |
+| 3000 | 0.1005 | 0.8145 | 0.7285 | 0.0380 | 0.9509 |
+| 6000 | 0.0577 | 0.8587 | 0.8384 | 0.0883 | 0.9098 |
+| 10000 | 0.0577 | 0.8587 | 0.8384 | 0.0883 | 0.9098 |
+
+The 6000-example replay memory achieved the best overall performance, with the lowest average forgetting and highest Macro F1. The 3000-example memory had the lowest false-positive rate and highest precision, but lower attack recall.
+
+The 10000-example condition matched the 6000-example result because the current six-task setup adds 1000 examples per task, so the memory buffer never exceeds 6000 examples.
+
+This suggests that replay memory size affects not only forgetting, but also the operational tradeoff between recall, precision, and false-positive rate.

@@ -161,3 +161,11 @@ This shows that continual-learning models for cyber threat detection should not 
 ### Final Operating Point Tradeoff
 
 ![Final Operating Point Tradeoff](results/figures/v2_final_operating_point_tradeoff.png)
+
+## Memory-Size Ablation
+
+Random Replay was evaluated with different memory sizes. The 6000-example memory achieved the best overall balance of low forgetting, high Macro F1, and strong attack recall.
+
+![Memory Size vs Forgetting](results/figures/v2_random_replay_memory_size_vs_forgetting.png)
+
+![Memory Size Tradeoffs](results/figures/v2_random_replay_memory_size_tradeoffs.png)
