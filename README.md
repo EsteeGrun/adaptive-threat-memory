@@ -199,6 +199,7 @@ Random Replay was evaluated with different memory sizes. The 6000-example memory
 ![Memory Size vs Forgetting](results/figures/v2_random_replay_memory_size_vs_forgetting.png)
 
 ![Memory Size Tradeoffs](results/figures/v2_random_replay_memory_size_tradeoffs.png)
+
 ## Explainability
 
 A coefficient-based feature-importance analysis was added for the final Random Replay SGD model. Positive coefficients push predictions toward Attack, while negative coefficients push predictions toward Normal.
@@ -210,6 +211,32 @@ Top attack-pushing features included destination TTL (`dttl`), DNS service, inte
 Top normal-pushing features included TCP window features, destination load, UDP/TCP protocol indicators, FTP service, connected-state behavior, and packet-count features.
 
 These coefficient-based explanations are model-specific and should not be interpreted as causal explanations.
+
+## Rule-Based Analyst Summaries
+
+A rule-based analyst-summary layer was added after the local explanation stage.
+
+The script converts local feature-contribution explanations into SOC-style summaries for individual alerts. Each summary includes:
+
+* alert ID
+* task name
+* true category
+* model attack score
+* top attack-pushing features
+* top normal-pushing features
+* analyst-style recommended review action
+
+This produces readable alert explanations such as whether the model focused on TTL/state-count behavior, packet or byte-volume behavior, packet-loss behavior, timing/jitter behavior, or service/protocol behavior.
+
+The rule-based summaries provide a reproducible baseline before adding an LLM-generated analyst-summary layer.
+
+Outputs:
+
+```text
+results/tables/v2_rule_based_analyst_summaries.csv
+report/rule_based_analyst_summaries.md
+```
+
 ### Feature Importance Figures
 
 ![Top Attack Features](results/figures/v2_random_replay_top_attack_features.png)
