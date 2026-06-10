@@ -161,3 +161,29 @@ The strongest features pushing predictions toward Normal included:
 The top original feature groups were protocol, service, destination TTL, connection state, TCP window features, load features, packet counts, and connection-count features.
 
 These explanations are not causal. They show how the trained Random Replay linear model weighted encoded features after continual learning.
+
+## False-Positive Root-Cause Analysis
+
+A false-positive root-cause analysis was added using the local alert explanations from the final Random Replay SGD model.
+
+The goal was to identify which features repeatedly pushed normal traffic toward the Attack class.
+
+The strongest attack-pushing features in false positives were:
+
+| Feature          | Interpretation                                                                           |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| sjit             | Source jitter contributed strongly to false-positive attack predictions.                 |
+| dttl             | Destination TTL repeatedly pushed both true positives and false positives toward Attack. |
+| djit             | Destination jitter contributed to false-positive attack predictions.                     |
+| ct_state_ttl     | State/TTL count behavior pushed false positives toward Attack.                           |
+| sttl             | Source TTL contributed to false-positive attack predictions.                             |
+| state_FIN        | FIN connection state repeatedly appeared in false-positive explanations.                 |
+| ct_dst_sport_ltm | Recent destination service-port count contributed to false-positive predictions.         |
+
+The false positives shared several attack-pushing features with true positives, especially `dttl`, `ct_state_ttl`, `sttl`, `state_FIN`, and `ct_dst_sport_ltm`.
+
+However, true positives also showed stronger contributions from packet, byte, and loss-related features such as `sbytes`, `sloss`, `dpkts`, and `dloss`.
+
+This suggests that the model may over-alert on normal flows that resemble attacks in timing, TTL, and connection-state behavior, even when stronger packet-volume or loss evidence is weaker.
+
+These results are based on selected high-confidence local alerts, not the entire dataset, so they should be interpreted as an exploratory error-analysis layer rather than a complete causal explanation.

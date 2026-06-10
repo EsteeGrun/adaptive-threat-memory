@@ -231,3 +231,28 @@ This produced 12 local alert explanations.
 This layer makes the project more SOC-relevant because it moves beyond global metrics and shows how individual alerts could be explained to an analyst.
 
 The repeated high-confidence false positives suggest that the model may be overconfident and should later be evaluated with probability calibration.
+
+## False-Positive Root-Cause Analysis
+
+A false-positive root-cause analysis was added using local alert explanations.
+
+The analysis compares attack-pushing feature contributions in:
+
+* true positives: real attacks correctly flagged as attacks
+* false positives: normal flows incorrectly flagged as attacks
+
+The strongest false-positive attack-pushing features included source jitter (`sjit`), destination TTL (`dttl`), destination jitter (`djit`), state/TTL count behavior (`ct_state_ttl`), source TTL (`sttl`), FIN connection state (`state_FIN`), and recent destination service-port counts (`ct_dst_sport_ltm`).
+
+This suggests that the model sometimes flags normal traffic when timing, TTL, and connection-state patterns resemble attack-like behavior. True positives shared some of these features but also showed stronger packet, byte, and loss-related evidence.
+
+The root-cause analysis is saved in:
+
+```text
+report/false_positive_root_cause_analysis.md
+```
+
+Figures:
+
+![False Positive Attack-Pushing Features](results/figures/v2_false_positive_top_attack_pushing_features.png)
+
+![False Positive Attack-Pushing Feature Groups](results/figures/v2_false_positive_top_attack_pushing_feature_groups.png)
