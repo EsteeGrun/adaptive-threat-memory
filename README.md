@@ -2,6 +2,21 @@
 
 Continual Learning for Cyber Threat Detection Under Concept Drift
 
+A continual-learning cyber threat detection project studying catastrophic forgetting, replay memory, threshold tuning, and explainable false-positive behavior under concept drift.
+
+## Research Abstract
+
+Cyber threat detection models must adapt to new attack patterns over time, but sequential updates can cause catastrophic forgetting of previously learned threats. This project studies continual learning for intrusion detection under concept drift using the UNSW-NB15 dataset.
+
+The dataset was transformed into a sequential task stream in which attack categories are introduced over time. I evaluated naive sequential SGD, random replay, uncertainty-based replay, hybrid replay, and threshold-tuned hybrid replay. A more realistic task-stream version used disjoint normal traffic across tasks so that benign traffic also shifts over time.
+
+The results show that naive sequential learning suffers from substantial forgetting, while replay-based methods improve retention. Random replay produced the best practical operating balance, combining low forgetting, strong Macro F1, strong attack recall, and an acceptable false-positive rate. Hybrid replay achieved the lowest forgetting and highest recall, but required threshold tuning to reduce false positives.
+
+The project further adds memory-size ablation, global feature importance, local alert explanations, and false-positive root-cause analysis. These explainability layers show how the trained continual-learning model uses protocol, service, state, TTL, packet, byte, jitter, loss, and connection-count features, and why some normal flows are incorrectly flagged as attacks.
+
+This work frames adaptive cyber threat detection as an operational continual-learning problem where model updates must balance plasticity, retention, recall, and analyst workload.
+
+
 ## Project Overview
 
 This project studies continual learning for cyber threat detection. Security environments are non-stationary: normal behavior changes, adversaries adapt, and new attack patterns emerge over time. A useful AI threat detection system should adapt to new attacks without catastrophically forgetting older ones.
