@@ -313,3 +313,14 @@ Figures:
 ![False Positive Attack-Pushing Features](results/figures/v2_false_positive_top_attack_pushing_features.png)
 
 ![False Positive Attack-Pushing Feature Groups](results/figures/v2_false_positive_top_attack_pushing_feature_groups.png)
+
+## ChatGPT-Assisted Analyst Summary Prototype
+
+Because the local OpenAI API run could not complete due to insufficient API quota, a small ChatGPT-assisted prototype report was added manually.
+
+This prototype demonstrates the intended LLM analyst-summary layer using the same structured alert evidence and local explanations used by the API prompt dataset.
+
+Prototype report:
+
+```text
+report/chatgpt_assisted_analyst_summary_prototype.md
