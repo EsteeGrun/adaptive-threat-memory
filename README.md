@@ -169,3 +169,21 @@ Random Replay was evaluated with different memory sizes. The 6000-example memory
 ![Memory Size vs Forgetting](results/figures/v2_random_replay_memory_size_vs_forgetting.png)
 
 ![Memory Size Tradeoffs](results/figures/v2_random_replay_memory_size_tradeoffs.png)
+## Explainability
+
+A coefficient-based feature-importance analysis was added for the final Random Replay SGD model. Positive coefficients push predictions toward Attack, while negative coefficients push predictions toward Normal.
+
+The model relied heavily on protocol, service, connection state, TTL behavior, packet counts, byte/load behavior, jitter/loss, and connection-count features.
+
+Top attack-pushing features included destination TTL (`dttl`), DNS service, internal connection state, SMTP service, destination packets, destination service-port counts, and state/TTL count features.
+
+Top normal-pushing features included TCP window features, destination load, UDP/TCP protocol indicators, FTP service, connected-state behavior, and packet-count features.
+
+These coefficient-based explanations are model-specific and should not be interpreted as causal explanations.
+### Feature Importance Figures
+
+![Top Attack Features](results/figures/v2_random_replay_top_attack_features.png)
+
+![Top Normal Features](results/figures/v2_random_replay_top_normal_features.png)
+
+![Feature Group Importance](results/figures/v2_random_replay_feature_group_importance.png)

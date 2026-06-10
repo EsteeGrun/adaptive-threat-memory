@@ -130,3 +130,34 @@ The 6000-example replay memory achieved the best overall performance, with the l
 The 10000-example condition matched the 6000-example result because the current six-task setup adds 1000 examples per task, so the memory buffer never exceeds 6000 examples.
 
 This suggests that replay memory size affects not only forgetting, but also the operational tradeoff between recall, precision, and false-positive rate.
+## Explainability: Random Replay Feature Importance
+
+A coefficient-based explainability analysis was added for the final Random Replay SGD model. Since the model is linear, positive coefficients indicate features that push predictions toward Attack, while negative coefficients indicate features that push predictions toward Normal.
+
+The strongest features pushing predictions toward Attack included:
+
+| Feature | Direction | Interpretation |
+|---|---|---|
+| dttl | Attack | Destination TTL behavior was highly informative for attack classification. |
+| service_dns | Attack | DNS service activity was associated with attack predictions in this trained model. |
+| state_INT | Attack | Certain connection states pushed the model toward attack. |
+| service_smtp | Attack | SMTP service behavior contributed to attack classification. |
+| dpkts | Attack | Destination packet count influenced attack predictions. |
+| ct_dst_sport_ltm | Attack | Recent destination service-port count contributed to attack classification. |
+| ct_state_ttl | Attack | Connection state and TTL count behavior pushed toward attack. |
+
+The strongest features pushing predictions toward Normal included:
+
+| Feature | Direction | Interpretation |
+|---|---|---|
+| swin | Normal | Source TCP window behavior pushed predictions toward normal. |
+| dload | Normal | Destination load behavior pushed predictions toward normal. |
+| proto_udp | Normal | UDP protocol behavior was associated with normal predictions. |
+| dwin | Normal | Destination TCP window behavior pushed predictions toward normal. |
+| service_ftp | Normal | FTP service behavior pushed predictions toward normal. |
+| proto_tcp | Normal | TCP protocol behavior was associated with normal predictions. |
+| state_CON | Normal | Connected-state behavior pushed predictions toward normal. |
+
+The top original feature groups were protocol, service, destination TTL, connection state, TCP window features, load features, packet counts, and connection-count features.
+
+These explanations are not causal. They show how the trained Random Replay linear model weighted encoded features after continual learning.
