@@ -2,7 +2,7 @@
 
 ## Abstract
 
-Cyber threat detection models must adapt as new attack patterns emerge, but naive sequential updates can cause catastrophic forgetting of previously learned threats. This paper studies intrusion detection as a continual-learning problem under concept drift. Using the UNSW-NB15 dataset, we construct a sequential task stream in which attack families are introduced over time: Generic, Exploits, Fuzzers, DoS, Reconnaissance, and rare attacks. We further introduce a disjoint-normal setting in which benign traffic is partitioned across tasks, allowing both attack and normal traffic distributions to shift over time.
+Cyber threat detection models must adapt as new attack patterns emerge, but naive sequential updates can cause catastrophic forgetting [3] of previously learned threats. This paper studies intrusion detection as a continual-learning problem under concept drift. Using the UNSW-NB15 dataset [1,2], we construct a sequential task stream in which attack families are introduced over time: Generic, Exploits, Fuzzers, DoS, Reconnaissance, and rare attacks. We further introduce a disjoint-normal setting in which benign traffic is partitioned across tasks, allowing both attack and normal traffic distributions to shift over time.
 
 We compare naive sequential SGD, Random Replay, Uncertainty Replay, Hybrid Replay, and threshold-tuned Hybrid Replay using operational metrics including average forgetting, Macro-F1, attack recall, and false-positive rate. Results show that replay-based methods substantially reduce forgetting compared with naive sequential learning. Random Replay provides the strongest practical operating balance, achieving low forgetting, high Macro-F1, strong attack recall, and a false-positive rate below 0.10. Hybrid Replay achieves strong retention and recall, but requires threshold tuning to control false positives.
 
@@ -12,11 +12,11 @@ We also add an explainability and error-analysis layer using global feature impo
 
 Cyber threat detection systems operate in changing environments. New attack families appear over time, adversaries modify their behavior, services evolve, and benign network traffic shifts as users, infrastructure, and applications change. A detector trained once on historical data may therefore become less reliable as the deployment environment changes.
 
-A common response is to update the model as new data becomes available. However, naive sequential updating can introduce a different problem: catastrophic forgetting. A model may adapt to a newly observed attack family while losing performance on older attack categories. In cybersecurity, this failure mode is operationally serious. A detector that learns a new threat but forgets older threats can create a false sense of security.
+A common response is to update the model as new data becomes available. However, naive sequential updating can introduce a different problem: catastrophic forgetting [3]. A model may adapt to a newly observed attack family while losing performance on older attack categories. In cybersecurity, this failure mode is operationally serious. A detector that learns a new threat but forgets older threats can create a false sense of security.
 
 This paper studies intrusion detection as a continual-learning problem under concept drift. Rather than treating intrusion detection as a static supervised-learning benchmark, we ask whether a detector can learn attack families sequentially while retaining prior threat knowledge and controlling false positives.
 
-We use the UNSW-NB15 intrusion detection dataset and reorganize its attack categories into a sequential task stream. The model encounters attack families in sequence: Generic, Exploits, Fuzzers, DoS, Reconnaissance, and rare attacks. We further introduce a disjoint-normal setting in which normal traffic is partitioned across tasks. This makes the evaluation more realistic because benign traffic shifts along with attack traffic.
+We use the UNSW-NB15 [1,2] intrusion detection dataset and reorganize its attack categories into a sequential task stream. The model encounters attack families in sequence: Generic, Exploits, Fuzzers, DoS, Reconnaissance, and rare attacks. We further introduce a disjoint-normal setting in which normal traffic is partitioned across tasks. This makes the evaluation more realistic because benign traffic shifts along with attack traffic.
 
 We compare naive sequential SGD with replay-based continual-learning strategies, including Random Replay, Uncertainty Replay, Hybrid Replay, and threshold-tuned Hybrid Replay. We evaluate each method using operationally meaningful metrics: average forgetting, final Macro-F1, attack recall, false-positive rate, precision, and accuracy.
 
@@ -40,7 +40,7 @@ This work connects four areas: intrusion detection datasets, continual learning,
 
 ### 2.1 Intrusion Detection Benchmarks
 
-Network intrusion detection has often been evaluated using benchmark datasets. UNSW-NB15 is a widely used intrusion detection dataset containing normal traffic and multiple attack categories. It was designed as a more modern benchmark than older datasets such as KDD99 and includes attack families such as Generic, Exploits, Fuzzers, DoS, Reconnaissance, Analysis, Backdoor, Shellcode, and Worms.
+Network intrusion detection has often been evaluated using benchmark datasets. UNSW-NB15 is a widely used intrusion detection dataset [1,2] containing normal traffic and multiple attack categories. It was designed as a more modern benchmark than older datasets such as KDD99 and includes attack families such as Generic, Exploits, Fuzzers, DoS, Reconnaissance, Analysis, Backdoor, Shellcode, and Worms.
 
 Most uses of UNSW-NB15 treat the dataset as a static supervised-learning benchmark. In that setting, the model is trained and tested on a fixed distribution. Our work instead reorganizes the dataset into a sequential task stream. This allows us to study how a detector behaves when attack families arrive over time and when benign traffic also shifts across tasks.
 
@@ -48,13 +48,13 @@ Most uses of UNSW-NB15 treat the dataset as a static supervised-learning benchma
 
 Continual learning studies how models can learn from a sequence of tasks without losing performance on previous tasks. A central challenge is catastrophic forgetting, where learning a new task degrades performance on earlier tasks.
 
-Regularization-based methods such as Elastic Weight Consolidation reduce forgetting by discouraging changes to parameters that are important for previous tasks. Distillation-based approaches such as Learning without Forgetting preserve previous capabilities by using prior model outputs as soft targets while learning new tasks. Replay-based approaches instead store or generate examples from previous tasks and mix them with new data during training.
+Regularization-based methods such as Elastic Weight Consolidation [3] reduce forgetting by discouraging changes to parameters that are important for previous tasks. Distillation-based approaches such as Learning without Forgetting [4] preserve previous capabilities by using prior model outputs as soft targets while learning new tasks. Replay-based approaches instead store or generate examples from previous tasks and mix them with new data during training.
 
 This project focuses on replay because replay is simple, operationally interpretable, and directly related to the question of what past threat examples should be retained in memory.
 
 ### 2.3 Continual Learning for Intrusion Detection
 
-Continual learning is especially relevant for intrusion detection because both attacker behavior and benign network behavior change over time. Recent work on continual learning for network intrusion detection has proposed strategic sample selection and forgetting mechanisms to adapt to concept drift while maintaining a refreshed memory buffer.
+Continual learning is especially relevant for intrusion detection because both attacker behavior and benign network behavior change over time. Recent work on continual learning for network intrusion detection [5]has proposed strategic sample selection and forgetting mechanisms to adapt to concept drift while maintaining a refreshed memory buffer.
 
 Our work is related to this direction, but it emphasizes a simpler replay comparison and an operational evaluation focused on retention, recall, false-positive rate, threshold behavior, memory size, and analyst-facing explanations. Rather than proposing a complex memory-selection algorithm, we compare naive sequential learning, random replay, uncertainty replay, hybrid replay, and threshold-tuned hybrid replay under a constructed attack-family stream.
 
@@ -446,3 +446,15 @@ The results show that naive sequential updating suffers from substantial catastr
 The explainability and false-positive analysis further showed that aggregate metrics alone are not enough for adaptive intrusion detection. False positives were repeatedly driven by timing, jitter, TTL, and connection-state features, while true positives often included stronger packet, byte, and loss-related evidence. This suggests that continual intrusion detectors should be evaluated not only by retention and recall, but also by false-positive behavior and analyst interpretability.
 
 Overall, Adaptive Threat Memory frames cyber threat detection as an operational continual-learning problem. A useful adaptive detector must learn new threats, retain older ones, control false positives, and provide explanations that support analyst review.
+
+## References
+
+[1] N. Moustafa and J. Slay, “UNSW-NB15: A comprehensive data set for network intrusion detection systems,” 2015 Military Communications and Information Systems Conference, IEEE, 2015.
+
+[2] N. Moustafa and J. Slay, “The evaluation of Network Anomaly Detection Systems: Statistical analysis of the UNSW-NB15 dataset and the comparison with the KDD99 dataset,” Information Security Journal: A Global Perspective, 2016.
+
+[3] J. Kirkpatrick et al., “Overcoming catastrophic forgetting in neural networks,” Proceedings of the National Academy of Sciences, 2017.
+
+[4] Z. Li and D. Hoiem, “Learning without Forgetting,” IEEE Transactions on Pattern Analysis and Machine Intelligence, 2018.
+
+[5] X. Zhang, R. Zhao, Z. Jiang, H. Chen, Y. Ding, E. C. H. Ngai, and S.-H. Yang, “Continual Learning with Strategic Selection and Forgetting for Network Intrusion Detection,” IEEE INFOCOM, 2025.
