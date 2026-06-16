@@ -12,9 +12,39 @@ We compare naive sequential SGD, random replay, uncertainty replay, hybrid repla
 
 ## 2. Related Work
 
-[Cover intrusion detection datasets, continual learning, replay memory, concept drift, explainable/security AI.]
+This work connects four areas: intrusion detection datasets, continual learning, concept drift in security, and explainable analyst-facing security AI.
 
-## 3. Problem Setup and Task Stream
+### 2.1 Intrusion Detection Benchmarks
+
+Network intrusion detection has often been evaluated using benchmark datasets. UNSW-NB15 is a widely used intrusion detection dataset containing normal traffic and multiple attack categories. It was designed as a more modern benchmark than older datasets such as KDD99 and includes attack families such as Generic, Exploits, Fuzzers, DoS, Reconnaissance, Analysis, Backdoor, Shellcode, and Worms.
+
+Most uses of UNSW-NB15 treat the dataset as a static supervised-learning benchmark. In that setting, the model is trained and tested on a fixed distribution. Our work instead reorganizes the dataset into a sequential task stream. This allows us to study how a detector behaves when attack families arrive over time and when benign traffic also shifts across tasks.
+
+### 2.2 Continual Learning and Catastrophic Forgetting
+
+Continual learning studies how models can learn from a sequence of tasks without losing performance on previous tasks. A central challenge is catastrophic forgetting, where learning a new task degrades performance on earlier tasks.
+
+Regularization-based methods such as Elastic Weight Consolidation reduce forgetting by discouraging changes to parameters that are important for previous tasks. Distillation-based approaches such as Learning without Forgetting preserve previous capabilities by using prior model outputs as soft targets while learning new tasks. Replay-based approaches instead store or generate examples from previous tasks and mix them with new data during training.
+
+This project focuses on replay because replay is simple, operationally interpretable, and directly related to the question of what past threat examples should be retained in memory.
+
+### 2.3 Continual Learning for Intrusion Detection
+
+Continual learning is especially relevant for intrusion detection because both attacker behavior and benign network behavior change over time. Recent work on continual learning for network intrusion detection has proposed strategic sample selection and forgetting mechanisms to adapt to concept drift while maintaining a refreshed memory buffer.
+
+Our work is related to this direction, but it emphasizes a simpler replay comparison and an operational evaluation focused on retention, recall, false-positive rate, threshold behavior, memory size, and analyst-facing explanations. Rather than proposing a complex memory-selection algorithm, we compare naive sequential learning, random replay, uncertainty replay, hybrid replay, and threshold-tuned hybrid replay under a constructed attack-family stream.
+
+### 2.4 Concept Drift in Security
+
+Concept drift occurs when the data distribution changes over time. In cybersecurity, drift can arise from new attack techniques, changes in attacker infrastructure, software updates, user behavior, service changes, and evolving benign traffic patterns.
+
+Many security studies focus on attack drift, but benign drift is also important. If the normal class changes over time, a detector may produce false positives even when attack detection appears strong. This motivates the disjoint-normal setting in this paper, where normal traffic is partitioned across tasks rather than reused unchanged.
+
+### 2.5 Explainability and Analyst-Facing Security AI
+
+Operational security systems must support analyst decision-making. Aggregate metrics such as accuracy and F1 are not enough to explain why a model generated an alert or why a normal flow was misclassified as malicious.
+
+This project adds coefficient-based global feature importance, local alert explanations, and false-positive root-cause analysis. These explanations are model-specific rather than causal, but they help identify which network-flow features repeatedly push predictions toward Attack. The analyst-summary prototype further explores how structured explanations could be converted into SOC-style summaries while preserving a clear distinction between model evidence and confirmed malicious behavior.
 
 ## 3. Problem Setup and Task Stream
 
