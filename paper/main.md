@@ -2,13 +2,37 @@
 
 ## Abstract
 
-Cyber threat detection models must adapt as new attack patterns emerge, but naive sequential updates can cause catastrophic forgetting of previously learned threats. This paper studies intrusion detection as a continual-learning problem under concept drift. Using the UNSW-NB15 dataset, we construct a sequential task stream in which attack families are introduced over time: Generic, Exploits, Fuzzers, DoS, Reconnaissance, and rare attacks. We further introduce a disjoint-normal setting in which benign traffic is partitioned across tasks, simulating drift in both attack and normal traffic.
+Cyber threat detection models must adapt as new attack patterns emerge, but naive sequential updates can cause catastrophic forgetting of previously learned threats. This paper studies intrusion detection as a continual-learning problem under concept drift. Using the UNSW-NB15 dataset, we construct a sequential task stream in which attack families are introduced over time: Generic, Exploits, Fuzzers, DoS, Reconnaissance, and rare attacks. We further introduce a disjoint-normal setting in which benign traffic is partitioned across tasks, allowing both attack and normal traffic distributions to shift over time.
 
-We compare naive sequential SGD, random replay, uncertainty replay, hybrid replay, and threshold-tuned hybrid replay. Results show that replay-based methods substantially reduce forgetting compared with naive sequential learning. Random replay provides the strongest practical operating balance across average forgetting, Macro-F1, attack recall, and false-positive rate. Hybrid replay improves retention and recall but requires threshold tuning to control false positives. We also add an explainability layer using global feature coefficients, local alert explanations, and false-positive root-cause analysis. The analysis shows that false positives are repeatedly driven by timing, jitter, TTL, and connection-state features, while true positives often include stronger packet, byte, and loss-related evidence. These results frame adaptive intrusion detection as an operational continual-learning problem involving retention, recall, false-positive control, and analyst interpretability.
+We compare naive sequential SGD, Random Replay, Uncertainty Replay, Hybrid Replay, and threshold-tuned Hybrid Replay using operational metrics including average forgetting, Macro-F1, attack recall, and false-positive rate. Results show that replay-based methods substantially reduce forgetting compared with naive sequential learning. Random Replay provides the strongest practical operating balance, achieving low forgetting, high Macro-F1, strong attack recall, and a false-positive rate below 0.10. Hybrid Replay achieves strong retention and recall, but requires threshold tuning to control false positives.
+
+We also add an explainability and error-analysis layer using global feature importance, local alert explanations, and false-positive root-cause analysis. The analysis shows that false positives are repeatedly driven by timing, jitter, TTL, and connection-state features, while true positives often include stronger packet, byte, and loss-related evidence. These results frame adaptive intrusion detection as an operational continual-learning problem involving retention, recall, false-positive control, and analyst interpretability.
 
 ## 1. Introduction
 
-[Write motivation: threat drift, benign drift, catastrophic forgetting, SOC false-positive burden.]
+Cyber threat detection systems operate in changing environments. New attack families appear over time, adversaries modify their behavior, services evolve, and benign network traffic shifts as users, infrastructure, and applications change. A detector trained once on historical data may therefore become less reliable as the deployment environment changes.
+
+A common response is to update the model as new data becomes available. However, naive sequential updating can introduce a different problem: catastrophic forgetting. A model may adapt to a newly observed attack family while losing performance on older attack categories. In cybersecurity, this failure mode is operationally serious. A detector that learns a new threat but forgets older threats can create a false sense of security.
+
+This paper studies intrusion detection as a continual-learning problem under concept drift. Rather than treating intrusion detection as a static supervised-learning benchmark, we ask whether a detector can learn attack families sequentially while retaining prior threat knowledge and controlling false positives.
+
+We use the UNSW-NB15 intrusion detection dataset and reorganize its attack categories into a sequential task stream. The model encounters attack families in sequence: Generic, Exploits, Fuzzers, DoS, Reconnaissance, and rare attacks. We further introduce a disjoint-normal setting in which normal traffic is partitioned across tasks. This makes the evaluation more realistic because benign traffic shifts along with attack traffic.
+
+We compare naive sequential SGD with replay-based continual-learning strategies, including Random Replay, Uncertainty Replay, Hybrid Replay, and threshold-tuned Hybrid Replay. We evaluate each method using operationally meaningful metrics: average forgetting, final Macro-F1, attack recall, false-positive rate, precision, and accuracy.
+
+Our results show that naive sequential learning suffers from substantial forgetting, while replay-based methods improve retention. Random Replay provides the best practical operating balance, combining low forgetting, high Macro-F1, strong attack recall, and a false-positive rate below 0.10. Hybrid Replay achieves strong retention and recall, but requires threshold tuning to control false positives.
+
+We also add an analyst-facing explanation layer. Using global coefficient-based feature importance, local alert explanations, and false-positive root-cause analysis, we examine why the model flags individual flows. The analysis shows that false positives are repeatedly driven by timing, jitter, TTL, and connection-state features, while true positives often contain stronger packet, byte, and loss-related evidence.
+
+This paper makes the following contributions:
+
+1. We construct a sequential attack-family task stream from UNSW-NB15 for continual intrusion detection.
+2. We introduce a disjoint-normal task setting where benign traffic shifts across tasks.
+3. We compare naive sequential learning, Random Replay, Uncertainty Replay, Hybrid Replay, and threshold-tuned Hybrid Replay.
+4. We evaluate methods using retention and operational metrics, including average forgetting, Macro-F1, attack recall, and false-positive rate.
+5. We add an explainability and false-positive root-cause analysis layer to connect continual-learning behavior with SOC-style analyst concerns.
+
+Overall, this work frames adaptive intrusion detection as an operational continual-learning problem: a useful detector must learn new threats, retain older ones, control false positives, and provide explanations that support analyst review.
 
 ## 2. Related Work
 
