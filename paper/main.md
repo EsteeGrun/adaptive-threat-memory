@@ -187,57 +187,36 @@ Together, these methods allow us to evaluate whether replay reduces forgetting, 
 
 ## 5. Experimental Design and Metrics
 
-This section describes the experimental protocol and evaluation metrics used to compare sequential learning methods. The evaluation is designed to measure not only final detection performance, but also retention of older threat knowledge and the operational cost of false positives.
+This section describes the experimental protocol and evaluation metrics used to compare sequential learning methods. The evaluation measures not only final detection performance, but also retention of older threat knowledge and the operational cost of false positives.
 
 ### 5.1 Experimental Protocol
 
-For each task in the sequential stream, the data is split into training and testing subsets using a stratified split so that both Normal and Attack labels are represented in each subset. The same task order and preprocessing pipeline are used for all methods.
+For each task in the sequential stream, the data is split into training and testing subsets using a stratified split so that both Normal and Attack labels are represented. The same task order and preprocessing pipeline are used for all methods.
 
-The model is trained sequentially. At training step `t`, the model receives data from task `T_t`. For replay-based methods, training data consists of the current task plus examples stored in replay memory. After training on task `T_t`, the model is evaluated on every task in the stream, including tasks that were seen earlier and tasks that appear later in the sequence.
+The model is trained sequentially. At training step `t`, the model receives data from task `T_t`. For replay-based methods, training data consists of the current task plus examples stored in replay memory. After each training step, the model is evaluated on every task in the stream. This produces a task-by-task performance matrix used to measure forgetting and final performance.
 
-This produces a task-by-task performance matrix. Each row corresponds to the current training step, and each column corresponds to evaluation on a task. This matrix is used to measure forgetting, final performance, attack recall, and false-positive behavior.
+### 5.2 Replay Memory
 
-### 5.2 Replay Memory Configuration
+Replay-based methods use a fixed-size memory buffer. In the main disjoint-normal experiments, the replay memory size is 6000 examples. Examples are added after each task, with class-balanced sampling used when possible.
 
-Replay-based methods use a fixed-size memory buffer. In the main disjoint-normal experiments, Random Replay and related replay methods use a memory size of 6000 examples. Examples are added after each task, with class-balanced sampling used when possible so that both Normal and Attack examples are represented.
+We also conduct a Random Replay memory-size ablation using memory sizes of 1000, 3000, 6000, and 10000 examples. Because the six-task setup adds 1000 examples per task, the effective maximum buffer size is 6000 examples; therefore, the 10000-example setting is expected to match the 6000-example setting.
 
-A memory-size ablation is also conducted for Random Replay using memory sizes of 1000, 3000, 6000, and 10000 examples. Because the current six-task setup adds 1000 examples per task, the memory buffer reaches an effective maximum of 6000 examples. Therefore, the 10000-example setting is expected to match the 6000-example setting unless the per-task memory-addition policy is changed.
+### 5.3 Evaluation Metrics
 
-### 5.3 Average Forgetting
-
-Average forgetting measures how much performance on a task declines after subsequent tasks are learned. For each task, forgetting is computed as the difference between the best Macro-F1 achieved on that task during training and the final Macro-F1 on that task after the last training step.
-
-For task `i`, forgetting is:
+The main metrics are average forgetting, Macro-F1, attack recall, and false-positive rate. Average forgetting measures how much performance on a task declines after later tasks are learned. For each task, forgetting is the difference between the best Macro-F1 achieved during training and the final Macro-F1 after the last task.
 
 ```text
 forgetting_i = best_macro_f1_i - final_macro_f1_i
-```
-
-Average forgetting is then computed across tasks:
-
-```text
 average_forgetting = mean(forgetting_i)
 ```
 
-Lower average forgetting indicates better retention of previously learned threat knowledge.
+Macro-F1 is used as the primary final performance metric because it balances performance across Normal and Attack classes. This is important for intrusion detection because accuracy alone can be misleading when classes are imbalanced.
 
-### 5.4 Macro-F1
-
-Macro-F1 is used as the primary final performance metric because it balances performance across the Normal and Attack classes. This is important for intrusion detection because accuracy alone can be misleading when class distributions are imbalanced.
-
-Macro-F1 is computed as the unweighted mean of the F1 scores for each class. Higher Macro-F1 indicates better balanced detection performance.
-
-### 5.5 Attack Recall
-
-Attack recall measures the proportion of actual attack examples that are correctly classified as Attack.
+Attack recall measures the proportion of actual attack examples correctly classified as Attack.
 
 ```text
 attack_recall = true_positives / (true_positives + false_negatives)
 ```
-
-High attack recall is important because missed attacks can have serious security consequences. However, recall must be interpreted together with false-positive rate, because a model can increase recall by flagging too much normal traffic as malicious.
-
-### 5.6 False-Positive Rate
 
 False-positive rate measures the proportion of normal examples incorrectly classified as Attack.
 
@@ -245,29 +224,12 @@ False-positive rate measures the proportion of normal examples incorrectly class
 false_positive_rate = false_positives / (false_positives + true_negatives)
 ```
 
-This metric is operationally important in SOC settings. A detector with high recall but excessive false positives may overwhelm analysts and reduce trust in the system.
+Precision and accuracy are also reported as supporting metrics, but the main analysis emphasizes forgetting, Macro-F1, attack recall, and false-positive rate.
 
-### 5.7 Precision and Accuracy
+### 5.4 Operating-Point Evaluation
 
-Precision and accuracy are also reported as supporting metrics. Precision measures how often Attack predictions are correct, while accuracy measures the overall fraction of correct predictions.
+For Hybrid Replay, we also evaluate different decision thresholds. Lower thresholds tend to increase attack recall but produce more false positives, while higher thresholds reduce false positives but may miss more attacks. This operating-point analysis is important because intrusion detection systems must balance threat detection against analyst workload.
 
-```text
-precision = true_positives / (true_positives + false_positives)
-```
-
-```text
-accuracy = (true_positives + true_negatives) / total_examples
-```
-
-These metrics help contextualize model performance, but the main analysis emphasizes forgetting, Macro-F1, attack recall, and false-positive rate.
-
-### 5.8 Operating-Point Evaluation
-
-For Hybrid Replay, additional threshold tuning is performed. The trained model produces attack probabilities, and these probabilities are converted into binary labels using different decision thresholds.
-
-This analysis evaluates the operational tradeoff between attack recall and false-positive rate. Lower thresholds tend to increase recall but may produce more false positives. Higher thresholds tend to reduce false positives but may miss more attacks.
-
-This operating-point analysis is important because intrusion detection systems are rarely deployed at a fixed default threshold without considering analyst workload and acceptable false-alarm rates.
 
 ## 6. Results
 
@@ -344,75 +306,48 @@ Overall, the results show that continual intrusion detection should be evaluated
 
 ## 7. Explainability and False-Positive Root-Cause Analysis
 
-The previous section evaluated continual-learning methods using aggregate metrics such as forgetting, Macro-F1, attack recall, and false-positive rate. However, operational intrusion detection also requires understanding why a model produces alerts and why benign traffic is sometimes misclassified as malicious. To address this, we add an explainability and error-analysis layer for the final Random Replay model.
+Aggregate metrics show whether a model performs well, but operational intrusion detection also requires understanding why alerts occur and why benign traffic is misclassified as malicious. To address this, we add an explainability and error-analysis layer for the final Random Replay model.
 
-### 7.1 Global Coefficient-Based Feature Importance
+### 7.1 Global and Local Explanations
 
-Because the Random Replay detector is a linear SGD model, we can inspect its learned coefficients after the final task. Positive coefficients push predictions toward the Attack class, while negative coefficients push predictions toward the Normal class.
-
-The strongest attack-pushing features include destination TTL (`dttl`), service indicators such as DNS and SMTP, connection-state indicators, destination packet counts, state/TTL count features, byte counts, jitter, loss, and short-term connection-count features. The strongest normal-pushing features include TCP window features, destination load, UDP/TCP protocol indicators, FTP service behavior, connected-state behavior, and packet-count features.
-
-These global coefficients suggest that the model relies on plausible network-flow properties for intrusion detection: protocol, service, state, TTL behavior, packet and byte volume, jitter, loss, and connection-count features.
+Because the Random Replay detector is a linear SGD model, its learned coefficients can be inspected directly. Positive coefficients push predictions toward the Attack class, while negative coefficients push predictions toward the Normal class. The strongest attack-pushing features include TTL, service, state, packet-count, byte-count, jitter, loss, and connection-count features.
 
 ![Random Replay Top Attack Features](figures/v2_random_replay_top_attack_features.png)
 
-However, global coefficients alone do not explain individual alerts. They show which features the model weights strongly overall, but not which features caused a particular flow to be classified as Attack. For this reason, we also compute local alert explanations.
-
-### 7.2 Local Alert Explanations
-
-For a linear model, a local feature contribution can be computed as:
+Global coefficients show which features the model weights strongly overall, but they do not explain individual alerts. For local explanations, we compute each feature’s contribution as:
 
 ```text
 local contribution = transformed feature value × model coefficient
 ```
 
-For each selected alert, positive local contributions push the prediction toward Attack, while negative local contributions push the prediction toward Normal.
+Positive local contributions push a flow toward Attack, while negative contributions push it toward Normal. We generated local explanations for selected high-confidence alerts, including one true positive and one false positive from each task.
 
-We generated local explanations for selected high-confidence alerts. For each task, we selected one true positive and one false positive. This produced twelve local alert explanations: six real attacks correctly classified as Attack and six normal flows incorrectly classified as Attack.
+### 7.2 False-Positive Root-Cause Analysis
 
-This design allows us to compare model evidence in correctly detected attacks against model evidence in false alarms. The goal is not to prove causality, but to understand the model-specific reasons behind alert behavior.
-
-### 7.3 False-Positive Root-Cause Analysis
-
-The false-positive analysis showed that false alarms were not random. Normal flows were repeatedly pushed toward the Attack class by a recurring group of timing, jitter, TTL, and connection-state features.
+The false-positive analysis showed that false alarms were not random. Normal flows were repeatedly pushed toward Attack by timing, jitter, TTL, and connection-state features.
 
 The strongest attack-pushing features in false positives were:
 
-| Feature            | Interpretation                                                                           |
-| ------------------ | ---------------------------------------------------------------------------------------- |
-| `sjit`             | Source jitter contributed strongly to false-positive attack predictions.                 |
-| `dttl`             | Destination TTL repeatedly pushed both true positives and false positives toward Attack. |
-| `djit`             | Destination jitter contributed to false-positive attack predictions.                     |
-| `ct_state_ttl`     | State/TTL count behavior pushed false positives toward Attack.                           |
-| `sttl`             | Source TTL contributed to false-positive attack predictions.                             |
-| `state_FIN`        | FIN connection state repeatedly appeared in false-positive explanations.                 |
-| `ct_dst_sport_ltm` | Recent destination service-port count contributed to false-positive predictions.         |
+| Feature            | Interpretation                                                                   |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `sjit`             | Source jitter contributed strongly to false-positive attack predictions.         |
+| `dttl`             | Destination TTL repeatedly pushed flows toward Attack.                           |
+| `djit`             | Destination jitter contributed to false-positive predictions.                    |
+| `ct_state_ttl`     | State/TTL count behavior pushed false positives toward Attack.                   |
+| `sttl`             | Source TTL contributed to false-positive predictions.                            |
+| `state_FIN`        | FIN connection state appeared repeatedly in false-positive explanations.         |
+| `ct_dst_sport_ltm` | Recent destination service-port count contributed to false-positive predictions. |
 
 ![False Positive Attack-Pushing Features](figures/v2_false_positive_top_attack_pushing_features.png)
 
-These features suggest that the model sometimes over-alerts on normal flows that resemble attacks in timing, TTL, and connection-state behavior. This is operationally important because such cases may increase analyst workload even when the model’s aggregate performance appears strong.
+True positives shared some of these signals, especially TTL and connection-state features. However, true positives more often included stronger packet, byte, and loss-related evidence such as `sbytes`, `sloss`, `dpkts`, and `dloss`. This suggests a useful triage distinction: false positives are often driven by timing and state-like behavior, while true positives contain stronger traffic-volume or loss evidence.
 
-### 7.4 True Positives versus False Positives
+### 7.3 Analyst-Facing Implication
 
-The false-positive features overlap with some of the features used in true positives. In particular, both true positives and false positives were influenced by `dttl`, `ct_state_ttl`, `sttl`, `state_FIN`, and `ct_dst_sport_ltm`.
+The project also includes a prototype analyst-summary layer that converts local explanations into SOC-style summaries. These summaries report the alert ID, task, attack score, top attack-pushing features, top normal-pushing features, and a recommended analyst action. The summaries describe model evidence, not confirmed malicious behavior.
 
-However, true positives showed stronger evidence from packet, byte, and loss-related features, including `sbytes`, `sloss`, `dpkts`, and `dloss`. This suggests a qualitative difference between real detected attacks and false alarms. True positives often contain stronger volume or loss evidence, while false positives are more strongly driven by timing, jitter, TTL, and state-like behavior.
+The explainability results show that replay-based continual learning should not be evaluated only with aggregate metrics. A model can achieve strong Macro-F1 and recall while still producing systematic false positives. By identifying which features repeatedly drive false alarms, we can better understand analyst workload and identify opportunities for threshold tuning, calibration, and improved memory selection.
 
-This distinction is useful for SOC triage. If a normal flow is flagged mainly because of timing and TTL features, without strong volume or loss evidence, it may be a candidate for false-positive review, threshold tuning, or additional calibration.
-
-### 7.5 Analyst-Facing Summaries
-
-The project also includes a rule-based analyst-summary layer that converts local explanations into SOC-style alert summaries. Each summary includes the alert ID, task, model attack score, top attack-pushing features, top normal-pushing features, and a recommended analyst action.
-
-This layer is intended to separate model evidence from confirmed malicious behavior. The summaries describe why the model produced an alert, but they do not claim that the traffic is malicious without analyst review.
-
-A prepared LLM prompt dataset and a ChatGPT-assisted prototype summary report were also created as a future analyst-assistance layer. These are treated as prototype artifacts rather than core experimental results. The main contribution of this paper remains the continual-learning evaluation and false-positive root-cause analysis.
-
-### 7.6 Practical Implication
-
-The explainability results show that replay-based continual learning should not be evaluated only by aggregate metrics. A model can achieve strong Macro-F1 and recall while still producing systematic false positives. By identifying which features repeatedly drive false alarms, we can better understand analyst workload and identify opportunities for threshold tuning, calibration, and improved memory selection.
-
-In this project, Random Replay provides the strongest overall operating balance, but the false-positive analysis shows where it still needs improvement. This supports the broader argument that adaptive intrusion detection should be evaluated using retention, detection performance, false-positive control, and analyst interpretability together.
 
 ## 8. Limitations and Future Work
 
