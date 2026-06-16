@@ -385,4 +385,10 @@ Despite these limitations, the results show that replay-based continual learning
 
 ## 9. Conclusion
 
-[Replay helps. Random replay best balance. Hybrid needs threshold tuning. Explainability identifies false-positive patterns.]
+This paper studied intrusion detection as a continual-learning problem under concept drift. Instead of treating UNSW-NB15 as a static classification benchmark, we reorganized its attack categories into a sequential threat stream and evaluated whether models could learn new attack families while retaining older threat knowledge. We further introduced a disjoint-normal setting in which benign traffic changes across tasks, making the evaluation more realistic than a fixed-normal benchmark.
+
+The results show that naive sequential updating suffers from substantial catastrophic forgetting. Replay-based methods reduce forgetting and improve final detection performance. Among the methods evaluated, Random Replay produced the strongest practical operating balance, combining low forgetting, high Macro-F1, strong attack recall, and a false-positive rate below 0.10. Hybrid Replay achieved slightly lower forgetting and higher recall, but required threshold tuning to control false positives. Uncertainty Replay achieved the lowest false-positive rate, but sacrificed recall and retention.
+
+The explainability and false-positive analysis further showed that aggregate metrics alone are not enough for adaptive intrusion detection. False positives were repeatedly driven by timing, jitter, TTL, and connection-state features, while true positives often included stronger packet, byte, and loss-related evidence. This suggests that continual intrusion detectors should be evaluated not only by retention and recall, but also by false-positive behavior and analyst interpretability.
+
+Overall, Adaptive Threat Memory frames cyber threat detection as an operational continual-learning problem. A useful adaptive detector must learn new threats, retain older ones, control false positives, and provide explanations that support analyst review.
