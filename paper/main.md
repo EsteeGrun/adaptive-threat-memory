@@ -134,7 +134,89 @@ Together, these methods allow us to evaluate whether replay reduces forgetting, 
 
 ## 5. Experimental Design and Metrics
 
-[Define train/test procedure, memory size, average forgetting, Macro-F1, attack recall, FPR, precision.]
+## 5. Experimental Design and Metrics
+
+This section describes the experimental protocol and evaluation metrics used to compare sequential learning methods. The evaluation is designed to measure not only final detection performance, but also retention of older threat knowledge and the operational cost of false positives.
+
+### 5.1 Experimental Protocol
+
+For each task in the sequential stream, the data is split into training and testing subsets using a stratified split so that both Normal and Attack labels are represented in each subset. The same task order and preprocessing pipeline are used for all methods.
+
+The model is trained sequentially. At training step `t`, the model receives data from task `T_t`. For replay-based methods, training data consists of the current task plus examples stored in replay memory. After training on task `T_t`, the model is evaluated on every task in the stream, including tasks that were seen earlier and tasks that appear later in the sequence.
+
+This produces a task-by-task performance matrix. Each row corresponds to the current training step, and each column corresponds to evaluation on a task. This matrix is used to measure forgetting, final performance, attack recall, and false-positive behavior.
+
+### 5.2 Replay Memory Configuration
+
+Replay-based methods use a fixed-size memory buffer. In the main disjoint-normal experiments, Random Replay and related replay methods use a memory size of 6000 examples. Examples are added after each task, with class-balanced sampling used when possible so that both Normal and Attack examples are represented.
+
+A memory-size ablation is also conducted for Random Replay using memory sizes of 1000, 3000, 6000, and 10000 examples. Because the current six-task setup adds 1000 examples per task, the memory buffer reaches an effective maximum of 6000 examples. Therefore, the 10000-example setting is expected to match the 6000-example setting unless the per-task memory-addition policy is changed.
+
+### 5.3 Average Forgetting
+
+Average forgetting measures how much performance on a task declines after subsequent tasks are learned. For each task, forgetting is computed as the difference between the best Macro-F1 achieved on that task during training and the final Macro-F1 on that task after the last training step.
+
+For task `i`, forgetting is:
+
+```text
+forgetting_i = best_macro_f1_i - final_macro_f1_i
+```
+
+Average forgetting is then computed across tasks:
+
+```text
+average_forgetting = mean(forgetting_i)
+```
+
+Lower average forgetting indicates better retention of previously learned threat knowledge.
+
+### 5.4 Macro-F1
+
+Macro-F1 is used as the primary final performance metric because it balances performance across the Normal and Attack classes. This is important for intrusion detection because accuracy alone can be misleading when class distributions are imbalanced.
+
+Macro-F1 is computed as the unweighted mean of the F1 scores for each class. Higher Macro-F1 indicates better balanced detection performance.
+
+### 5.5 Attack Recall
+
+Attack recall measures the proportion of actual attack examples that are correctly classified as Attack.
+
+```text
+attack_recall = true_positives / (true_positives + false_negatives)
+```
+
+High attack recall is important because missed attacks can have serious security consequences. However, recall must be interpreted together with false-positive rate, because a model can increase recall by flagging too much normal traffic as malicious.
+
+### 5.6 False-Positive Rate
+
+False-positive rate measures the proportion of normal examples incorrectly classified as Attack.
+
+```text
+false_positive_rate = false_positives / (false_positives + true_negatives)
+```
+
+This metric is operationally important in SOC settings. A detector with high recall but excessive false positives may overwhelm analysts and reduce trust in the system.
+
+### 5.7 Precision and Accuracy
+
+Precision and accuracy are also reported as supporting metrics. Precision measures how often Attack predictions are correct, while accuracy measures the overall fraction of correct predictions.
+
+```text
+precision = true_positives / (true_positives + false_positives)
+```
+
+```text
+accuracy = (true_positives + true_negatives) / total_examples
+```
+
+These metrics help contextualize model performance, but the main analysis emphasizes forgetting, Macro-F1, attack recall, and false-positive rate.
+
+### 5.8 Operating-Point Evaluation
+
+For Hybrid Replay, additional threshold tuning is performed. The trained model produces attack probabilities, and these probabilities are converted into binary labels using different decision thresholds.
+
+This analysis evaluates the operational tradeoff between attack recall and false-positive rate. Lower thresholds tend to increase recall but may produce more false positives. Higher thresholds tend to reduce false positives but may miss more attacks.
+
+This operating-point analysis is important because intrusion detection systems are rarely deployed at a fixed default threshold without considering analyst workload and acceptable false-alarm rates.
 
 ## 6. Results
 
