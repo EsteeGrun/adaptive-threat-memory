@@ -185,9 +185,6 @@ The five methods represent different levels of continual-learning support:
 
 Together, these methods allow us to evaluate whether replay reduces forgetting, whether memory-selection strategy matters, and how threshold choice changes the operational tradeoff between attack recall and false-positive rate.
 
-
-## 5. Experimental Design and Metrics
-
 ## 5. Experimental Design and Metrics
 
 This section describes the experimental protocol and evaluation metrics used to compare sequential learning methods. The evaluation is designed to measure not only final detection performance, but also retention of older threat knowledge and the operational cost of false positives.
