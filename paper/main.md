@@ -338,7 +338,6 @@ The strongest attack-pushing features in false positives were:
 | `state_FIN`        | FIN connection state appeared repeatedly in false-positive explanations.         |
 | `ct_dst_sport_ltm` | Recent destination service-port count contributed to false-positive predictions. |
 
-![False Positive Attack-Pushing Features](figures/v2_false_positive_top_attack_pushing_features.png)
 
 True positives shared some of these signals, especially TTL and connection-state features. However, true positives more often included stronger packet, byte, and loss-related evidence such as `sbytes`, `sloss`, `dpkts`, and `dloss`. This suggests a useful triage distinction: false positives are often driven by timing and state-like behavior, while true positives contain stronger traffic-volume or loss evidence.
 
