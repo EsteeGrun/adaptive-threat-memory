@@ -312,7 +312,7 @@ Aggregate metrics show whether a model performs well, but operational intrusion 
 
 Because the Random Replay detector is a linear SGD model, its learned coefficients can be inspected directly. Positive coefficients push predictions toward the Attack class, while negative coefficients push predictions toward the Normal class. The strongest attack-pushing features include TTL, service, state, packet-count, byte-count, jitter, loss, and connection-count features.
 
-![Random Replay Top Attack Features](figures/v2_random_replay_top_attack_features.png)
+![False Positive Attack-Pushing Features](figures/v2_false_positive_top_attack_pushing_features.png)
 
 Global coefficients show which features the model weights strongly overall, but they do not explain individual alerts. For local explanations, we compute each feature’s contribution as:
 
