@@ -363,10 +363,25 @@ The explainability results show that replay-based continual learning should not 
 
 In this project, Random Replay provides the strongest overall operating balance, but the false-positive analysis shows where it still needs improvement. This supports the broader argument that adaptive intrusion detection should be evaluated using retention, detection performance, false-positive control, and analyst interpretability together.
 
-
 ## 8. Limitations and Future Work
 
-[Static dataset, constructed task order, linear model, no EWC/LwF yet, LLM summaries prototype only.]
+This study has several limitations.
+
+First, UNSW-NB15 is a static benchmark dataset rather than a live SOC data stream. The sequential task stream is constructed from attack categories rather than observed chronological deployment data. This makes the benchmark useful for controlled continual-learning evaluation, but it does not fully capture the complexity of real-world network drift.
+
+Second, the task ordering is manually designed. Different attack-family orderings may produce different forgetting behavior. Future work should evaluate multiple task orderings and, where possible, use timestamped intrusion data to construct more realistic temporal streams.
+
+Third, rare attacks are underrepresented. The final task combines Analysis, Backdoor, Shellcode, and Worms into a rare-attack group, but these categories have fewer examples than larger attack families such as Generic or Exploits. This may make rare-attack performance less stable.
+
+Fourth, the current models are linear SGD classifiers. This choice supports efficient incremental updates and coefficient-based explainability, but it does not capture the full range of nonlinear models used in modern intrusion detection. Future work should compare replay-based online learning with neural models, tree-based models, and calibrated ensembles.
+
+Fifth, this study focuses on replay-based continual learning. Additional continual-learning baselines such as Elastic Weight Consolidation, Learning without Forgetting, or other regularization-based approaches would strengthen the comparison.
+
+Sixth, replay memory may raise operational constraints. In some environments, storing historical traffic examples may create privacy, compliance, or storage concerns. Future work should study compressed memory, prototype memory, privacy-preserving replay, and feature-level replay.
+
+Finally, the analyst-summary layer is currently a prototype. Rule-based summaries and ChatGPT-assisted examples demonstrate the intended SOC-facing direction, but the main contribution of this paper is the continual-learning evaluation and false-positive root-cause analysis. Future work should evaluate LLM-generated analyst summaries systematically for faithfulness, hallucination risk, and analyst usefulness.
+
+Despite these limitations, the results show that replay-based continual learning is a promising approach for adaptive intrusion detection, especially when evaluated with forgetting, recall, false-positive rate, and interpretability together
 
 ## 9. Conclusion
 
