@@ -130,7 +130,7 @@ The pipeline is designed to study not only whether a model can detect attacks, b
 
 ## Main Version 2 Finding
 
-In the more realistic disjoint-normal task stream, Hybrid Replay achieved the lowest average forgetting and highest attack recall, but also produced the highest false-positive rate. Random Replay achieved the highest final Macro F1 and a more practical false-positive rate, making it the best operational balance. Uncertainty Replay produced the lowest false-positive rate but lower recall.
+In the five-seed disjoint-normal task stream, Random Replay provided the strongest overall operating balance. It achieved the lowest average forgetting, highest final Macro-F1, and highest attack recall while maintaining a moderate false-positive rate. Hybrid Replay was competitive, but it did not significantly outperform Random Replay.
 
 This suggests that continual-learning memory design is not only about reducing forgetting. In cyber threat detection, memory strategy also changes the tradeoff between detection sensitivity and analyst workload.
 ## Final Operating Point Analysis
@@ -140,7 +140,7 @@ A Hybrid Replay method was added to combine two memory strategies:
 * random examples for broad task coverage
 * uncertainty-selected examples for difficult boundary cases
 
-Hybrid Replay achieved the lowest average forgetting, but at the default threshold it produced too many false positives. To study this tradeoff, Hybrid Replay was evaluated across decision thresholds from 0.50 to 0.95.
+Hybrid Replay was competitive at the default threshold, but threshold tuning was evaluated to study the tradeoff between false-positive control and attack recall.
 
 | Operating Point              | Avg Forgetting | Avg Macro F1 | Avg Attack Recall | Avg False Positive Rate |
 | ---------------------------- | -------------: | -----------: | ----------------: | ----------------------: |
@@ -154,7 +154,7 @@ Hybrid Replay achieved the lowest average forgetting, but at the default thresho
 
 Random Replay provided the best operational balance: low forgetting, high Macro F1, strong attack recall, and a false-positive rate below 0.10.
 
-Hybrid Replay achieved slightly lower forgetting and could reach very high attack recall, but required threshold tuning to control false positives. At threshold 0.85, Hybrid Replay achieved recall above 0.80 with a false-positive rate below 0.10.
+Hybrid Replay was competitive with Random Replay, but threshold tuning showed a clear recall/FPR tradeoff. Higher thresholds sharply reduced false positives, but also reduced attack recall and Macro-F1.
 
 This suggests that continual-learning systems for cyber threat detection should be evaluated not only by forgetting and recall, but also by decision threshold behavior and false-positive burden.
 
@@ -163,7 +163,7 @@ This suggests that continual-learning systems for cyber threat detection should 
 
 Naive sequential training suffered substantial catastrophic forgetting, especially on the first task.
 
-Random replay achieved the lowest average forgetting, highest final Macro F1, and lowest false-positive rate. This suggests that even a simple replay buffer can substantially improve retention in sequential cyber threat detection.
+Across five seeds, Random Replay achieved the best practical balance of low forgetting, high Macro-F1, strong attack recall, and moderate false-positive rate. This suggests that even a simple replay buffer can substantially improve retention in sequential cyber threat detection.
 
 Uncertainty replay achieved the highest average attack recall, but also produced more false positives than random replay. This suggests a recall/false-alarm tradeoff: uncertainty-based replay may encourage more aggressive attack detection, while random replay provides a better operational balance.
 
@@ -218,7 +218,7 @@ Version 2: disjoint normal examples
 Version 1 showed that random replay reduced forgetting under an attack-category task stream. Version 2 confirmed that random replay remained strongest when normal traffic was split into disjoint chunks, making the setup more realistic.
 ## Threshold Tuning Result
 
-Hybrid Replay achieved the lowest average forgetting and highest attack recall, but its default threshold produced too many false positives. Threshold tuning showed that increasing the decision threshold from 0.50 to 0.85 reduced the false-positive rate from 0.2482 to 0.0914 while keeping attack recall at 0.8197.
+Threshold tuning showed that increasing the Hybrid Replay decision threshold reduced false positives, but also reduced attack recall and Macro-F1. This makes threshold tuning useful as an operating-point control mechanism, not as a replacement for Random Replay.
 
 This shows that continual-learning models for cyber threat detection should not be evaluated only by forgetting or recall. The decision threshold also controls the operational tradeoff between detection sensitivity and analyst workload.
 ### Final Operating Point Tradeoff
