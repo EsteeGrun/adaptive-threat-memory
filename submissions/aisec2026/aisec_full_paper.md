@@ -117,63 +117,44 @@ This framing treats intrusion detection as an operational continual-learning pro
 
 ## 4. Methods
 
-We compare five sequential learning strategies for binary intrusion detection under the task stream defined in Section 3: naive sequential SGD, random replay, uncertainty replay, hybrid replay, and threshold-tuned hybrid replay. All methods use the same feature preprocessing, task ordering, and evaluation protocol so that differences in performance can be attributed to the continual-learning strategy rather than to changes in data processing.
+We compare five sequential learning strategies under the task stream defined in Section 3. All methods use the same feature preprocessing, model family, task order, and evaluation protocol. The methods differ only in how they handle prior-task information during sequential updates.
 
-The classifier is an incremental linear model trained with stochastic gradient descent. This choice supports efficient task-by-task updates and allows coefficient-based explanations in later analysis. Categorical network-flow features are one-hot encoded, numeric features are scaled, and the model is updated sequentially as each new task becomes available.
+### 4.1 Model and Preprocessing
 
-### 4.1 Naive Sequential SGD
+The detector is an incremental linear classifier trained with stochastic gradient descent. We use a linear model because it supports efficient task-by-task updates and enables coefficient-based explanation of global and local predictions. Categorical network-flow features are one-hot encoded, and numeric features are scaled before training. The model outputs an attack score that is converted into a binary Normal/Attack prediction using a decision threshold.
 
-Naive sequential SGD is the simplest continual-learning baseline. At each training step, the model is updated only on the current task. It does not retain examples from previous tasks and does not include an explicit forgetting-prevention mechanism.
+This model choice is intentionally simple. The goal is not to maximize static benchmark performance with a large nonlinear model, but to study how replay strategies affect forgetting, recall, false positives, and interpretability in a controlled continual-learning setting.
 
-This method represents a straightforward sequential retraining strategy. If the model learns task `T_t`, it updates its parameters using only data from `T_t`. After the update, the model is evaluated on all tasks, including those seen earlier.
+### 4.2 Naive Sequential SGD
 
-The purpose of this baseline is to measure catastrophic forgetting. If performance on earlier tasks drops after later tasks are learned, then naive sequential learning is failing to retain older threat knowledge.
+Naive Sequential SGD is the baseline continual-learning method. At task t, the model is updated only on examples from the current task Tt. No examples from earlier tasks are stored or replayed.
 
-### 4.2 Random Replay
+This baseline measures catastrophic forgetting. If performance on earlier attack families declines after later training, then sequential updating alone is insufficient for adaptive intrusion detection.
 
-Random replay adds a memory buffer containing examples from previous tasks. At each training step, the model is trained on the current task plus randomly selected memory examples from earlier tasks.
+### 4.3 Random Replay
 
-The memory buffer is class-balanced when examples are added, so both normal and attack examples are represented. This helps prevent the replay memory from being dominated by one class. After each task, a fixed number of examples is added to memory. If the memory exceeds the maximum size, examples are randomly removed to keep the buffer within the memory budget.
+Random Replay maintains a memory buffer of examples from previous tasks. During training on a new task, the model is updated using current-task examples mixed with randomly sampled memory examples. Examples are added to memory after each task using class-balanced sampling when possible, so that both Normal and Attack examples are represented.
 
-Random replay tests whether a simple memory strategy is sufficient to reduce forgetting in sequential intrusion detection. It is intentionally simple and serves as a strong practical baseline.
+Random Replay tests whether a simple, low-complexity replay buffer is sufficient to preserve older threat knowledge. It is also operationally interpretable: retained memory examples correspond directly to past traffic samples used to stabilize future updates.
 
-### 4.3 Uncertainty Replay
+### 4.4 Uncertainty Replay
 
-Uncertainty replay also uses a memory buffer, but it selects examples based on model uncertainty. The motivation is that examples near the decision boundary may be especially useful for preserving classification behavior across tasks.
+Uncertainty Replay selects memory examples near the current decision boundary. For binary detection, uncertainty is estimated using the predicted attack probability. Examples with scores closest to 0.5 are treated as the most uncertain and are prioritized for memory.
 
-For binary attack detection, uncertainty is estimated from the model’s predicted attack probability. Examples with predicted probabilities closest to 0.5 are treated as the most uncertain. These examples are added to the replay memory because they represent cases where the model has the least confident decision boundary.
+The motivation is that boundary examples may be especially useful for preserving the distinction between attack-like benign traffic and true attacks. However, uncertainty-focused memory may underrepresent the broader task distribution if it stores too many borderline examples and too few typical examples.
 
-This strategy tests whether replaying difficult or boundary-like examples improves retention or false-positive behavior compared with random replay.
+### 4.5 Hybrid Replay
 
-### 4.4 Hybrid Replay
+Hybrid Replay combines Random Replay and Uncertainty Replay. The random component preserves broad coverage of previous tasks, while the uncertainty component emphasizes difficult examples near the decision boundary.
 
-Hybrid replay combines random replay and uncertainty replay. The memory buffer is populated using both randomly selected examples and uncertain examples. The random component provides broad task coverage, while the uncertainty component emphasizes difficult boundary cases.
+This method tests whether combining broad coverage with boundary-focused memory improves retention or recall. We expect Hybrid Replay to help preserve difficult distinctions, but it may also increase false positives if the detector becomes overly sensitive to attack-like benign patterns.
 
-This method is designed to balance two goals. Random replay helps preserve broad information from previous tasks, while uncertainty replay helps preserve decision-boundary examples that may be important for distinguishing attack-like normal traffic from true attacks.
+### 4.6 Threshold-Tuned Hybrid Replay
 
-Hybrid replay is expected to improve retention and recall, but it may also increase false positives if the model becomes more sensitive to attack-like patterns.
+The default binary decision threshold is 0.50. In intrusion detection, this threshold may not be operationally appropriate. Lower thresholds can increase attack recall but also increase false positives; higher thresholds can reduce false positives but may miss attacks.
 
-### 4.5 Threshold-Tuned Hybrid Replay
+Threshold-Tuned Hybrid Replay keeps the trained Hybrid Replay model fixed and changes only the decision threshold used at evaluation time. This isolates the effect of operating-point selection from the effect of training. The threshold analysis is important because security operations teams must balance detection coverage against analyst workload.
 
-The default decision threshold for binary classification is 0.50. However, in intrusion detection, this threshold may not be operationally optimal. A lower threshold can increase attack recall but may also increase false positives. A higher threshold can reduce false positives but may miss more attacks.
-
-To study this tradeoff, we evaluate Hybrid Replay under multiple decision thresholds. Instead of changing the trained model, threshold tuning changes only the operating point used to convert attack probabilities into binary predictions.
-
-This allows us to evaluate whether Hybrid Replay can retain its benefits while reducing false-positive burden. The threshold-tuned analysis is especially important for SOC deployment, where a model with high recall may still be impractical if it generates too many false alarms.
-
-### 4.6 Method Comparison
-
-The five methods represent different levels of continual-learning support:
-
-| Method                        | Replay Memory | Selection Strategy                        | Threshold Tuning | Purpose                                 |
-| ----------------------------- | ------------- | ----------------------------------------- | ---------------- | --------------------------------------- |
-| Naive Sequential SGD          | No            | None                                      | No               | Measures catastrophic forgetting        |
-| Random Replay                 | Yes           | Random class-balanced memory              | No               | Tests simple replay retention           |
-| Uncertainty Replay            | Yes           | Uncertain examples near decision boundary | No               | Tests boundary-focused replay           |
-| Hybrid Replay                 | Yes           | Random plus uncertainty-selected memory   | No               | Combines coverage and boundary examples |
-| Threshold-Tuned Hybrid Replay | Yes           | Hybrid memory                             | Yes              | Studies recall/FPR operating tradeoff   |
-
-Together, these methods allow us to evaluate whether replay reduces forgetting, whether memory-selection strategy matters, and how threshold choice changes the operational tradeoff between attack recall and false-positive rate.
 
 ## 5. Experimental Design and Metrics
 
