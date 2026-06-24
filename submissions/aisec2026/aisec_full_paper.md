@@ -308,25 +308,25 @@ These explanations are model-specific and should not be interpreted as causal pr
 
 The results suggest that continual-learning IDS evaluation should include error analysis, not only aggregate metrics. A replay strategy may reduce forgetting and improve recall while still producing systematic false positives. Identifying recurring false-positive drivers can inform threshold tuning, calibration, memory selection, and analyst-facing summaries.
 
-## 8. Limitations and Future Work
+## 8. Limitations and Threats to Validity
 
 This study has several limitations.
 
-First, UNSW-NB15 is a static benchmark dataset rather than a live SOC data stream. The sequential task stream is constructed from attack categories rather than observed chronological deployment data. This makes the benchmark useful for controlled continual-learning evaluation, but it does not fully capture the complexity of real-world network drift.
+First, UNSW-NB15 is a static benchmark rather than a live deployment stream. The sequential task stream is constructed from attack-family labels, not from timestamped operational data. This makes the benchmark useful for controlled continual-learning evaluation, but it does not fully capture real-world temporal drift in enterprise networks.
 
-Second, the task ordering is manually designed. Different attack-family orderings may produce different forgetting behavior. Future work should evaluate multiple task orderings and, where possible, use timestamped intrusion data to construct more realistic temporal streams.
+Second, the task ordering is manually defined. Different attack-family orders may produce different forgetting patterns, especially if rare attacks appear earlier or if related attack families are grouped differently. Future work should evaluate multiple task orderings and, where possible, use timestamped intrusion datasets to construct more realistic temporal streams.
 
-Third, rare attacks are underrepresented. The final task combines Analysis, Backdoor, Shellcode, and Worms into a rare-attack group, but these categories have fewer examples than larger attack families such as Generic or Exploits. This may make rare-attack performance less stable.
+Third, the disjoint-normal setting approximates benign drift by partitioning normal traffic across tasks. This is more realistic than reusing the same normal examples across all tasks, but it is still a constructed drift setting. Real benign drift may be gradual, seasonal, organization-specific, or driven by changes in services and user behavior.
 
-Fourth, the current models are linear SGD classifiers. This choice supports efficient incremental updates and coefficient-based explainability, but it does not capture the full range of nonlinear models used in modern intrusion detection. Future work should compare replay-based online learning with neural models, tree-based models, and calibrated ensembles. A natural future direction is to move beyond fixed replay buffers and linear online models toward architectures with explicit multi-timescale memory, such as Nested Learning-style systems [6], which may better support continual adaptation under both attack drift and benign drift.
+Fourth, rare attacks are underrepresented. The final task combines Analysis, Backdoor, Shellcode, and Worms into a rare-attack group, but these categories contain fewer examples than larger attack families such as Generic or Exploits. This may make rare-attack performance less stable and more sensitive to sampling.
 
-Fifth, this study focuses on replay-based continual learning. Additional continual-learning baselines such as Elastic Weight Consolidation, Learning without Forgetting, or other regularization-based approaches would strengthen the comparison.
+Fifth, the detector is a linear SGD classifier. This choice supports efficient incremental updates and coefficient-based explanations, but it does not represent the full range of models used in modern intrusion detection. Future work should compare replay-based online learning with neural models, tree-based models, calibrated ensembles, and architectures with explicit multi-timescale memory, such as Nested Learning-style systems [6].
 
-Sixth, replay memory may raise operational constraints. In some environments, storing historical traffic examples may create privacy, compliance, or storage concerns. Future work should study compressed memory, prototype memory, privacy-preserving replay, and feature-level replay.
+Sixth, this study focuses on replay-based continual learning. Additional baselines such as Elastic Weight Consolidation, Learning without Forgetting, strategic sample selection and forgetting, and other regularization-based or hybrid continual-learning methods would strengthen the comparison.
 
-Finally, the analyst-summary layer is currently a prototype. Rule-based summaries and ChatGPT-assisted examples demonstrate the intended SOC-facing direction, but the main contribution of this paper is the continual-learning evaluation and false-positive root-cause analysis. Future work should evaluate LLM-generated analyst summaries systematically for faithfulness, hallucination risk, and analyst usefulness.
+Seventh, replay memory can create operational constraints. Storing historical traffic examples may raise privacy, compliance, security, or storage concerns. Future work should study compressed memory, prototype memory, feature-level replay, privacy-preserving replay, and memory-refresh strategies that discard stale or sensitive examples.
 
-Despite these limitations, the results show that replay-based continual learning is a promising approach for adaptive intrusion detection, especially when evaluated with forgetting, recall, false-positive rate, and interpretability together
+Finally, the analyst-summary layer is a prototype. The main contribution of this paper is the continual-learning evaluation and false-positive root-cause analysis, not a validated SOC assistant. Future work should evaluate analyst-facing summaries for faithfulness, hallucination risk, calibration, and usefulness in realistic review workflows.
 
 ## 9. Conclusion
 
