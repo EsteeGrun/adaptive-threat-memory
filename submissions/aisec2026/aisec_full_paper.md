@@ -36,41 +36,37 @@ This paper makes the following contributions:
 
 ## 2. Related Work
 
-This work connects four areas: intrusion detection datasets, continual learning, concept drift in security, and explainable analyst-facing security AI.
+This work connects intrusion detection benchmarks, continual learning, concept drift, and analyst-facing explainability. Our study differs from standard intrusion-detection benchmarking by treating the detector as an adaptive system that must learn over a sequence of changing threat and benign-traffic distributions.
 
 ### 2.1 Intrusion Detection Benchmarks
 
-Network intrusion detection has often been evaluated using benchmark datasets. UNSW-NB15 is a widely used intrusion detection dataset [1,2] containing normal traffic and multiple attack categories. It was designed as a more modern benchmark than older datasets such as KDD99 and includes attack families such as Generic, Exploits, Fuzzers, DoS, Reconnaissance, Analysis, Backdoor, Shellcode, and Worms.
+Network intrusion detection has often been evaluated using benchmark datasets. UNSW-NB15 is a widely used intrusion detection dataset [1,2] containing normal traffic and multiple attack categories, including Generic, Exploits, Fuzzers, DoS, Reconnaissance, Analysis, Backdoor, Shellcode, and Worms. It was designed as a more modern alternative to older intrusion-detection benchmarks such as KDD99.
 
-Most uses of UNSW-NB15 treat the dataset as a static supervised-learning benchmark. In that setting, the model is trained and tested on a fixed distribution. Our work instead reorganizes the dataset into a sequential task stream. This allows us to study how a detector behaves when attack families arrive over time and when benign traffic also shifts across tasks.
+Most uses of UNSW-NB15 treat the dataset as a static supervised-learning benchmark: a model is trained and tested on a fixed distribution. This paper instead reorganizes UNSW-NB15 into a sequential attack-family stream. The goal is not to claim that UNSW-NB15 is a live deployment stream, but to use it as a controlled benchmark for studying continual intrusion detection under constructed attack-family drift and benign-traffic drift.
 
 ### 2.2 Continual Learning and Catastrophic Forgetting
 
-Continual learning studies how models can learn from a sequence of tasks without losing performance on previous tasks. A central challenge is catastrophic forgetting, where learning a new task degrades performance on earlier tasks.
+Continual learning studies how models can learn from a sequence of tasks without losing performance on earlier tasks. A central challenge is catastrophic forgetting, where learning a new task degrades performance on previous tasks. Elastic Weight Consolidation reduces forgetting by discouraging changes to parameters that are important for previous tasks [3]. Learning without Forgetting preserves previous capabilities through distillation from earlier model outputs [4]. Replay-based approaches instead store or generate examples from previous tasks and mix them with new data during training.
 
-Regularization-based methods such as Elastic Weight Consolidation [3] reduce forgetting by discouraging changes to parameters that are important for previous tasks. Distillation-based approaches such as Learning without Forgetting [4] preserve previous capabilities by using prior model outputs as soft targets while learning new tasks. Replay-based approaches instead store or generate examples from previous tasks and mix them with new data during training.
-
-More recent work on Nested Learning views machine-learning models as systems of nested, multi-level, or parallel optimization problems, each with its own context flow and update timescale [6]. This perspective is relevant to continual learning because it connects memory, optimization, and adaptation in a unified framework, suggesting that long-term retention may require explicit multi-timescale learning mechanisms rather than only task-level retraining or replay.
-
-This project focuses on replay because replay is simple, operationally interpretable, and directly related to the question of what past threat examples should be retained in memory.
+This project focuses on replay because replay is operationally interpretable. A replay buffer represents concrete past examples retained as adaptive threat memory. This makes it possible to study memory size, memory-selection strategy, retention, recall, and false-positive behavior together. More recent work on Nested Learning views machine-learning models as systems of nested, multi-level, or parallel optimization problems, each with its own context flow and update timescale [6]. This perspective is relevant as a future direction because adaptive intrusion detection may ultimately require multi-timescale memory mechanisms beyond fixed replay buffers.
 
 ### 2.3 Continual Learning for Intrusion Detection
 
-Continual learning is especially relevant for intrusion detection because both attacker behavior and benign network behavior change over time. Recent work on continual learning for network intrusion detection [5] has proposed strategic sample selection and forgetting mechanisms to adapt to concept drift while maintaining a refreshed memory buffer.
+Continual learning is especially relevant for intrusion detection because both attacker behavior and benign network behavior change over time. Recent work on continual learning for network intrusion detection [5] proposed strategic sample selection and forgetting mechanisms to adapt to concept drift while maintaining a refreshed memory buffer. That line of work is closest to the motivation of this paper because it treats IDS training as an adaptive process rather than a one-time static classification problem.
 
-Our work is related to this direction, but it emphasizes a simpler replay comparison and an operational evaluation focused on retention, recall, false-positive rate, threshold behavior, memory size, and analyst-facing explanations. Rather than proposing a complex memory-selection algorithm, we compare naive sequential learning, random replay, uncertainty replay, hybrid replay, and threshold-tuned hybrid replay under a constructed attack-family stream.
+Our work differs in emphasis. Rather than proposing a complex drift-detection and memory-refresh algorithm, we evaluate simpler replay strategies under a constructed attack-family stream and a disjoint-normal setting. This lets us isolate practical questions: how much replay reduces forgetting, whether uncertainty-based memory improves over random memory, how threshold choice changes recall and false-positive rate, and which feature patterns repeatedly drive false alarms.
 
 ### 2.4 Concept Drift in Security
 
-Concept drift occurs when the data distribution changes over time. In cybersecurity, drift can arise from new attack techniques, changes in attacker infrastructure, software updates, user behavior, service changes, and evolving benign traffic patterns.
+Concept drift occurs when the data distribution changes over time. In cybersecurity, drift can arise from new attack techniques, modified attacker infrastructure, software updates, service changes, user behavior shifts, and evolving benign network activity. Attack drift receives substantial attention, but benign drift is also operationally important. If normal traffic changes, a detector may produce false positives even when attack recall remains high.
 
-Many security studies focus on attack drift, but benign drift is also important. If the normal class changes over time, a detector may produce false positives even when attack detection appears strong. This motivates the disjoint-normal setting in this paper, where normal traffic is partitioned across tasks rather than reused unchanged.
+This motivates the disjoint-normal setting in this paper. By partitioning normal traffic across tasks, the benchmark forces the detector to adapt to changing benign traffic as well as changing attack families. This makes false-positive rate a first-class continual-learning metric rather than a secondary static-classification statistic.
 
 ### 2.5 Explainability and Analyst-Facing Security AI
 
-Operational security systems must support analyst decision-making. Aggregate metrics such as accuracy and F1 are not enough to explain why a model generated an alert or why a normal flow was misclassified as malicious.
+Operational security systems must support analyst decision-making. Aggregate metrics such as accuracy, F1, and recall do not explain why a model generated an alert or why normal traffic was misclassified as malicious. In a security operations setting, false positives have direct cost because they consume analyst time and can reduce trust in automated detection.
 
-This project adds coefficient-based global feature importance, local alert explanations, and false-positive root-cause analysis. These explanations are model-specific rather than causal, but they help identify which network-flow features repeatedly push predictions toward Attack. The analyst-summary prototype further explores how structured explanations could be converted into SOC-style summaries while preserving a clear distinction between model evidence and confirmed malicious behavior.
+This project uses coefficient-based global feature importance, local alert explanations, and false-positive root-cause analysis. These explanations are model-specific and should not be interpreted as causal proof of malicious behavior. However, they help identify recurring feature patterns that push predictions toward Attack, making it possible to connect continual-learning performance with analyst-facing triage concerns.
 
 ## 3. Problem Setup and Task Stream
 
