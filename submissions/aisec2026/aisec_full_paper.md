@@ -330,13 +330,11 @@ Finally, the analyst-summary layer is a prototype. The main contribution of this
 
 ## 9. Conclusion
 
-This paper studied intrusion detection as a continual-learning problem under concept drift. Instead of treating UNSW-NB15 as a static classification benchmark, we reorganized its attack categories into a sequential threat stream and evaluated whether models could learn new attack families while retaining older threat knowledge. We further introduced a disjoint-normal setting in which benign traffic changes across tasks, making the evaluation more realistic than a fixed-normal benchmark.
+This paper presented Adaptive Threat Memory, a replay-based continual-learning study for intrusion detection under attack-family drift and benign-traffic drift. Using UNSW-NB15, we constructed a six-task stream in which new attack families arrive sequentially and normal traffic is partitioned across tasks. This setup evaluates not only whether a detector can learn new threats, but also whether it can retain older threat knowledge while controlling false positives under changing benign behavior.
 
-The results show that naive sequential updating suffers from substantial catastrophic forgetting. Replay-based methods reduce forgetting and improve final detection performance. Among the methods evaluated, Random Replay produced the strongest practical operating balance, combining low forgetting, high Macro-F1, strong attack recall, and a false-positive rate below 0.10. Hybrid Replay achieved slightly lower forgetting and higher recall, but required threshold tuning to control false positives. Uncertainty Replay achieved the lowest false-positive rate, but sacrificed recall and retention.
+The results show that naive sequential learning suffers substantial forgetting, while replay-based methods preserve earlier attack-family performance more effectively. Random Replay provides the strongest practical operating balance across average forgetting, final Macro-F1, attack recall, and false-positive rate. Hybrid Replay can improve retention and recall, but it requires threshold tuning to avoid excessive false positives. Uncertainty Replay reduces false positives, but sacrifices recall and retention.
 
-The explainability and false-positive analysis further showed that aggregate metrics alone are not enough for adaptive intrusion detection. False positives were repeatedly driven by timing, jitter, TTL, and connection-state features, while true positives often included stronger packet, byte, and loss-related evidence. This suggests that continual intrusion detectors should be evaluated not only by retention and recall, but also by false-positive behavior and analyst interpretability.
-
-Overall, Adaptive Threat Memory frames cyber threat detection as an operational continual-learning problem. A useful adaptive detector must learn new threats, retain older ones, control false positives, and provide explanations that support analyst review.
+The broader finding is that continual intrusion detection should be evaluated as an operational tradeoff rather than a single-score benchmark. A useful adaptive detector must learn new threats, remember older ones, adapt to benign drift, and remain usable for analysts. Replay memory offers a simple and interpretable mechanism for this goal, and false-positive root-cause analysis helps connect continual-learning behavior to security operations.
 
 ## References
 
@@ -351,3 +349,7 @@ Overall, Adaptive Threat Memory frames cyber threat detection as an operational 
 [5] X. Zhang, R. Zhao, Z. Jiang, H. Chen, Y. Ding, E. C. H. Ngai, and S.-H. Yang, “Continual Learning with Strategic Selection and Forgetting for Network Intrusion Detection,” IEEE INFOCOM, 2025.
 
 [6] A. Behrouz, M. Razaviyayn, P. Zhong, and V. Mirrokni, “Nested Learning: The Illusion of Deep Learning Architectures,” Advances in Neural Information Processing Systems, 2025.
+
+## Generative AI Use Statement
+
+The author used generative AI tools for editorial assistance, including brainstorming, organization, wording suggestions, and formatting support. All experimental design decisions, code execution, result generation, analysis, interpretation, and final responsibility for the content remain with the author. Generative AI was not used to fabricate data, alter reported results, or replace verification of experimental outputs.
