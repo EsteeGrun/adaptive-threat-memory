@@ -70,58 +70,50 @@ This project uses coefficient-based global feature importance, local alert expla
 
 ## 3. Problem Setup and Task Stream
 
-This section defines the intrusion-detection setting, the sequential attack-family stream, and the disjoint-normal task construction used to evaluate continual learning under concept drift.
+We formulate adaptive intrusion detection as a sequential binary classification problem. At each task, the model observes a new attack family together with a task-specific subset of benign traffic. The detector must learn the current task while preserving performance on previously observed attack families.
 
-### 3.1 Dataset
+### 3.1 Dataset and Labeling
 
-We use the UNSW-NB15 intrusion detection dataset as the experimental basis for this study. The dataset contains network-flow records labeled as either normal traffic or attack traffic. Attack records are further categorized into multiple attack families, including Generic, Exploits, Fuzzers, DoS, Reconnaissance, Analysis, Backdoor, Shellcode, and Worms.
+We use UNSW-NB15 as the experimental basis for this study. The dataset contains network-flow records labeled as Normal or Attack, with attack records further assigned to attack families such as Generic, Exploits, Fuzzers, DoS, Reconnaissance, Analysis, Backdoor, Shellcode, and Worms.
 
-Rather than treating UNSW-NB15 as a single static train-test classification benchmark, we reorganize the dataset into a sequential learning problem. This allows us to study whether an intrusion detection model can learn new attack families over time while retaining performance on previously learned threats.
-
-The prediction task is binary intrusion detection. For each task, the model predicts whether a flow is Normal or Attack. The attack category is used to construct the task stream, but the classifier is evaluated as a binary detector.
+The prediction problem is binary intrusion detection. For every task, the classifier predicts whether a flow is Normal or Attack. Attack-family labels are not used as multiclass targets; instead, they define the order in which attack groups appear in the continual-learning stream.
 
 ### 3.2 Sequential Attack-Family Stream
 
-To simulate evolving threat exposure, we construct a six-task sequence in which attack families are introduced over time. Each task contains normal traffic and one attack group:
+We construct a six-task stream in which attack families are introduced sequentially. This simulates a setting where a detector encounters new threat categories over time rather than receiving all attack families during initial training.
 
-| Task | Binary Task              | Attack Category                      |
-| ---: | ------------------------ | ------------------------------------ |
-|    1 | Normal vs Generic        | Generic                              |
-|    2 | Normal vs Exploits       | Exploits                             |
-|    3 | Normal vs Fuzzers        | Fuzzers                              |
-|    4 | Normal vs DoS            | DoS                                  |
-|    5 | Normal vs Reconnaissance | Reconnaissance                       |
-|    6 | Normal vs Rare Attacks   | Analysis, Backdoor, Shellcode, Worms |
+| Task | Binary Task | Attack Group |
+|---:|---|---|
+| 1 | Normal vs Attack | Generic |
+| 2 | Normal vs Attack | Exploits |
+| 3 | Normal vs Attack | Fuzzers |
+| 4 | Normal vs Attack | DoS |
+| 5 | Normal vs Attack | Reconnaissance |
+| 6 | Normal vs Attack | Rare attacks: Analysis, Backdoor, Shellcode, Worms |
 
-This task stream models a setting in which a detector encounters new attack families sequentially. After training on each new task, the model is evaluated not only on the current task but also on previous tasks. This allows us to measure catastrophic forgetting: the loss of performance on older attack categories after learning newer ones.
+After training on task t, the model is evaluated on all tasks seen so far and, for final evaluation, on the full set of task-specific test splits. This produces a task-by-task performance matrix that makes forgetting visible: if performance on an earlier attack group declines after later training, the model has lost prior threat knowledge.
 
-### 3.3 Disjoint-Normal Setting
+### 3.3 Disjoint-Normal Drift
 
-A key design choice in this project is the use of a disjoint-normal task stream. In many simplified continual-learning benchmarks, only the positive class changes across tasks while the negative or normal class remains fixed. This is unrealistic for cyber defense. In real networks, benign traffic also changes over time due to shifts in user behavior, services, software, infrastructure, and background network activity.
+A key feature of our setup is the disjoint-normal condition. In many simplified continual-learning experiments, the positive class changes across tasks while the negative class remains fixed. For intrusion detection, this assumption is unrealistic. Benign traffic changes as services, user behavior, software, and infrastructure evolve.
 
-To better approximate this condition, we partition normal traffic into disjoint subsets across tasks. Each task receives its own normal-traffic subset along with its corresponding attack category. Thus, both attack traffic and benign traffic shift across the task sequence.
+To model benign drift, we partition normal traffic into disjoint subsets and assign a different normal subset to each task. Thus, each task contains both a new attack group and a different benign background. The detector must therefore adapt to two changes at once: attack-family drift and normal-traffic drift.
 
-This setting is more challenging than reusing the same normal examples in every task. The model must learn new attack families while also adapting to changes in the normal class. This makes false-positive control more meaningful, because the model is evaluated under changing benign distributions rather than a fixed normal background.
+This design makes false-positive behavior central to the evaluation. If normal traffic shifts across tasks, a detector may preserve attack recall but still become operationally costly by misclassifying new benign behavior as malicious.
 
 ### 3.4 Continual-Learning Objective
 
-Let the task stream be represented as a sequence of tasks:
+Let the task sequence be T1, T2, ..., T6. At training step t, the model receives labeled training examples from task Tt. In the naive sequential setting, the model updates only on the current task. In replay-based settings, the model updates on the current task plus examples stored from previous tasks.
 
-```text
-T1, T2, ..., T6
-```
+The objective is not only to maximize final classification performance. A useful adaptive detector should satisfy four operational goals:
 
-At each training step, the model receives data from the current task. In the naive sequential setting, the model updates only on the current task. In replay-based settings, the model updates on the current task plus a memory buffer containing selected examples from previous tasks.
+1. learn the current attack family;
+2. retain performance on earlier attack families;
+3. adapt to changing benign traffic;
+4. control false positives so alerts remain usable for analysts.
 
-After training on task `t`, the model is evaluated on all tasks in the sequence. This produces a task-by-task performance matrix that shows how performance changes as new tasks are learned.
+This framing treats intrusion detection as an operational continual-learning problem rather than a static benchmark classification task.
 
-The goal is to learn new attack categories while preserving performance on older ones. A successful continual intrusion detector should therefore satisfy three conditions:
-
-1. maintain high detection performance on the current attack family;
-2. retain performance on previously learned attack families;
-3. control false positives on shifting benign traffic.
-
-This framing turns intrusion detection from a static classification problem into an operational continual-learning problem. The central challenge is not only whether the model can detect attacks, but whether it can continue learning under concept drift without forgetting older threats or overwhelming analysts with false alarms.
 
 ## 4. Methods
 
