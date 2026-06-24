@@ -328,24 +328,7 @@ The 10000-example condition matches the 6000-example condition because the six-t
 
 \subsection{Summary of Findings}\label{summary-of-findings}
 
-The main findings are:
-
-\begin{enumerate}
-\def\labelenumi{\arabic{enumi}.}
-\tightlist
-\item
-  Naive Sequential SGD suffers substantial forgetting under attack-family and benign-traffic drift.
-\item
-  Replay-based methods reduce forgetting and improve final detection performance.
-\item
-  Random Replay provides the strongest practical operating balance across forgetting, Macro-F1, recall, and false-positive rate.
-\item
-  Hybrid Replay can improve retention and recall, but requires threshold tuning to avoid excessive false positives.
-\item
-  Uncertainty Replay reduces false positives, but sacrifices recall and retention.
-\item
-  Memory size matters, but its effect depends on the replay-update policy and effective buffer capacity.
-\end{enumerate}
+The results support six main findings. First, Naive Sequential SGD suffers substantial forgetting under attack-family and benign-traffic drift. Second, replay-based methods reduce forgetting and improve final detection performance. Third, Random Replay provides the strongest practical operating balance across forgetting, Macro-F1, recall, and false-positive rate. Fourth, Hybrid Replay can improve retention and recall, but requires threshold tuning to avoid excessive false positives. Fifth, Uncertainty Replay reduces false positives, but sacrifices recall and retention. Finally, memory size matters, but its effect depends on the replay-update policy and effective buffer capacity.
 
 Overall, the results support the view that continual intrusion detection should be evaluated as an operational tradeoff. The best method is not simply the one with the lowest forgetting or highest recall, but the method that learns new threats, retains older threats, and controls false positives under shifting benign traffic.
 
