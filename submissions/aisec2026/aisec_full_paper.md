@@ -211,76 +211,62 @@ Lower thresholds generally increase recall but produce more false positives. Hig
 
 ## 6. Results
 
-This section reports the main results for the disjoint-normal task stream. We focus on four questions: whether replay reduces forgetting, which method provides the best final operating balance, how threshold tuning changes Hybrid Replay, and how memory size affects Random Replay.
+We evaluate the methods on the disjoint-normal task stream. The results show that replay substantially improves retention over naive sequential updating, but that retention alone is not sufficient for operational intrusion detection. The best method must also maintain recall while controlling false positives.
 
 ### 6.1 Replay Reduces Forgetting
 
-Naive Sequential SGD suffered the highest average forgetting in the disjoint-normal setting. This confirms that simple sequential updating is not sufficient for adaptive intrusion detection. When the model is trained only on the current task, it loses performance on earlier attack families after later tasks are learned.
+Naive Sequential SGD suffers the highest average forgetting in the disjoint-normal setting. Its average forgetting is 0.1544, showing that updating only on the current task causes performance on earlier attack families to degrade as later tasks are learned.
 
-Replay-based methods substantially reduced forgetting. Random Replay reduced average forgetting from `0.1544` for Naive Sequential SGD to `0.0577`. Uncertainty Replay also reduced forgetting relative to Naive Sequential SGD, but it did not match Random Replay. Hybrid Replay achieved the lowest average forgetting, with an average forgetting value of `0.0550`.
+Replay-based methods substantially reduce this forgetting. Random Replay reduces average forgetting to 0.0577, while Uncertainty Replay reduces it to 0.0906. Hybrid Replay achieves the lowest average forgetting, 0.0550. This supports the central continual-learning claim: retaining examples from earlier tasks helps preserve older threat knowledge when new attack families arrive.
 
-![Average Forgetting by Method](figures/v2_average_forgetting_by_method.png)
-
-These results support the main continual-learning claim of the project: replay memory helps preserve older threat knowledge when new attack families are introduced sequentially.
+![Average forgetting by method. Replay-based methods reduce forgetting compared with Naive Sequential SGD.](figures/v2_average_forgetting_by_method.png)
 
 ### 6.2 Final Macro-F1 Performance
 
-Final Macro-F1 measures balanced final detection performance across Normal and Attack classes after the full task sequence has been learned. Random Replay achieved the strongest final Macro-F1 among the default operating points, with an average Macro-F1 of `0.8587`. Hybrid Replay at threshold `0.75` achieved a slightly higher Macro-F1 of `0.8609`, but this came with a substantially higher false-positive rate.
+Final Macro-F1 measures balanced detection performance after the complete task stream has been learned. Naive Sequential SGD has the weakest final Macro-F1, 0.7645, reflecting both forgetting and unstable adaptation. Uncertainty Replay improves final Macro-F1 to 0.8195, but remains below Random Replay.
 
-Naive Sequential SGD achieved the weakest final Macro-F1, with a value of `0.7645`, indicating that forgetting and unstable adaptation reduced balanced performance. Uncertainty Replay achieved `0.8195`, which improved over Naive Sequential but underperformed Random Replay.
+Random Replay achieves the strongest default final Macro-F1, 0.8587. Hybrid Replay can reach a slightly higher Macro-F1 when evaluated at threshold 0.75, but this improvement comes with a substantially higher false-positive rate. This distinction matters operationally: a small Macro-F1 gain may not justify a large increase in false alarms.
 
-![Average Final Macro-F1 by Method](figures/v2_average_final_macro_f1_by_method.png)
-
-The key result is that the simplest replay method, Random Replay, produced the most practical balance between retention and final balanced detection performance.
+![Average final Macro-F1 by method. Random Replay provides the strongest default balanced final performance.](figures/v2_average_final_macro_f1_by_method.png)
 
 ### 6.3 Operating-Point Comparison
 
-Table 2 compares the final operating points across methods. The table includes average forgetting, Macro-F1, attack recall, and false-positive rate.
+Table 1 summarizes the main operating points. Random Replay provides the best practical balance across retention and deployment-relevant detection metrics. It achieves low forgetting, high Macro-F1, attack recall 0.8384, and false-positive rate 0.0883.
 
-| Operating Point              | Avg Forgetting | Avg Macro-F1 | Avg Attack Recall | Avg False-Positive Rate |
-| ---------------------------- | -------------: | -----------: | ----------------: | ----------------------: |
-| Naive Sequential             |         0.1544 |       0.7645 |            0.7519 |                  0.1256 |
-| Uncertainty Replay           |         0.0906 |       0.8195 |            0.7408 |                  0.0415 |
-| Random Replay                |         0.0577 |       0.8587 |            0.8384 |                  0.0883 |
-| Hybrid Replay threshold 0.85 |         0.0550 |       0.8460 |            0.8197 |                  0.0914 |
-| Hybrid Replay threshold 0.75 |         0.0550 |       0.8609 |            0.9030 |                  0.1619 |
+| Method                 | Forgetting | Macro-F1 | Attack Recall |    FPR |
+| ---------------------- | ---------: | -------: | ------------: | -----: |
+| Naive Sequential       |     0.1544 |   0.7645 |        0.7519 | 0.1256 |
+| Uncertainty Replay     |     0.0906 |   0.8195 |        0.7408 | 0.0415 |
+| Random Replay          |     0.0577 |   0.8587 |        0.8384 | 0.0883 |
+| Hybrid, threshold 0.85 |     0.0550 |   0.8460 |        0.8197 | 0.0914 |
+| Hybrid, threshold 0.75 |     0.0550 |   0.8609 |        0.9030 | 0.1619 |
 
-Random Replay provided the best operational balance. It achieved low forgetting, high Macro-F1, strong attack recall, and a false-positive rate below `0.10`. Hybrid Replay at threshold `0.85` achieved slightly lower forgetting than Random Replay but had slightly lower Macro-F1 and a slightly higher false-positive rate. Hybrid Replay at threshold `0.75` achieved the highest Macro-F1 and higher recall, but its false-positive rate increased to `0.1619`, which may be too costly for analyst workload.
+Uncertainty Replay has the lowest false-positive rate, 0.0415, but this comes with lower attack recall and higher forgetting than Random Replay. Hybrid Replay at threshold 0.75 has the highest attack recall, 0.9030, but its false-positive rate increases to 0.1619. Hybrid Replay at threshold 0.85 reduces the false-positive rate to 0.0914, but also lowers recall and Macro-F1.
 
-Uncertainty Replay had the lowest false-positive rate, `0.0415`, but this came with lower attack recall, `0.7408`, and higher forgetting than Random Replay. This shows that reducing false positives alone is not sufficient: the detector must also retain older attack knowledge and maintain useful recall.
+These results show why adaptive IDS evaluation cannot rely on a single metric. A detector with high recall may be too noisy for analysts, while a detector with low false-positive rate may miss too many attacks or forget older threats.
 
-### 6.4 Recall and False-Positive Tradeoff
+![Recall and false-positive operating-point tradeoff. Hybrid Replay is threshold-sensitive, while Random Replay gives the strongest practical balance.](figures/v2_final_operating_point_tradeoff.png)
 
-The operating-point analysis shows that replay strategy and decision threshold jointly determine deployment behavior. A method with strong retention may still be operationally weak if it produces too many false alarms. This was most visible for Hybrid Replay. At lower thresholds, Hybrid Replay produced high recall but excessive false positives. Raising the threshold reduced false-positive burden while preserving reasonable recall.
+### 6.4 Memory-Size Ablation
 
-![Operating Point Tradeoff](figures/v2_final_operating_point_tradeoff.png)
+We evaluate Random Replay with memory sizes of 1000, 3000, 6000, and 10000 examples. The 1000-example memory produces higher forgetting and a higher false-positive rate. The 3000-example memory lowers the false-positive rate but also lowers attack recall. The 6000-example memory provides the best overall balance, with average forgetting 0.0577, Macro-F1 0.8587, attack recall 0.8384, and false-positive rate 0.0883.
 
-This result is important for intrusion detection because SOC teams do not evaluate models only by recall. A detector that flags too much benign traffic can overwhelm analysts and reduce trust. The best operating point must balance retained threat knowledge, attack detection, and false-positive control.
+The 10000-example condition matches the 6000-example condition because the six-task setup reaches an effective maximum of 6000 stored examples. This result emphasizes that replay-memory performance depends not only on nominal buffer size, but also on the task sequence and memory-update policy.
 
-### 6.5 Memory-Size Ablation
+![Random Replay memory-size ablation. Performance improves up to the effective 6000-example memory limit.](figures/v2_random_replay_memory_size_vs_forgetting.png)
 
-A memory-size ablation was conducted for Random Replay using memory sizes of `1000`, `3000`, `6000`, and `10000` examples. The results show that memory size affects both forgetting and operational performance.
+### 6.5 Summary of Findings
 
-The `1000`-example memory produced higher average forgetting and a higher false-positive rate. The `3000`-example memory reduced the false-positive rate but also reduced attack recall. The `6000`-example memory achieved the best overall balance, with average forgetting `0.0577`, Macro-F1 `0.8587`, attack recall `0.8384`, and false-positive rate `0.0883`.
+The main findings are:
 
-The `10000`-example condition matched the `6000`-example condition because the current six-task setup adds `1000` examples per task. Therefore, the replay buffer reaches an effective maximum of `6000` examples in this experiment.
+1. Naive Sequential SGD suffers substantial forgetting under attack-family and benign-traffic drift.
+2. Replay-based methods reduce forgetting and improve final detection performance.
+3. Random Replay provides the strongest practical operating balance across forgetting, Macro-F1, recall, and false-positive rate.
+4. Hybrid Replay can improve retention and recall, but requires threshold tuning to avoid excessive false positives.
+5. Uncertainty Replay reduces false positives, but sacrifices recall and retention.
+6. Memory size matters, but its effect depends on the replay-update policy and effective buffer capacity.
 
-![Random Replay Memory Size vs Forgetting](figures/v2_random_replay_memory_size_vs_forgetting.png)
-
-This ablation supports the replay-memory argument: memory size matters, but its effect depends on the task sequence and the memory-update policy.
-
-### 6.6 Summary of Findings
-
-The main results are:
-
-1. Naive Sequential SGD suffers the most forgetting and has the weakest final Macro-F1.
-2. Replay-based methods substantially reduce forgetting.
-3. Random Replay provides the best practical operating balance across forgetting, Macro-F1, recall, and false-positive rate.
-4. Hybrid Replay can improve retention and recall, but requires threshold tuning to control false positives.
-5. Uncertainty Replay reduces false positives but sacrifices recall and retention.
-6. Memory-size ablation shows that replay performance improves as the buffer grows to the effective 6000-example maximum.
-
-Overall, the results show that continual intrusion detection should be evaluated as an operational tradeoff, not only as a static classification task. The best method is not simply the one with the highest recall or lowest forgetting; it is the method that learns new threats, retains old ones, and controls false positives under changing benign traffic.
+Overall, the results support the view that continual intrusion detection should be evaluated as an operational tradeoff. The best method is not simply the one with the lowest forgetting or highest recall, but the method that learns new threats, retains older threats, and controls false positives under shifting benign traffic.
 
 ## 7. Explainability and False-Positive Root-Cause Analysis
 
