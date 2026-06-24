@@ -14,6 +14,7 @@
 \setkeys{Gin}{width=\linewidth,keepaspectratio}
 \providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 \providecommand{\pandocbounded}[1]{#1}
+\emergencystretch=2em
 
 \title{Adaptive Threat Memory: Replay-Based Continual Learning for Intrusion Detection Under Concept Drift}
 
@@ -276,6 +277,7 @@ Replay-based methods substantially reduce this forgetting. Random Replay reduces
 \centering
 \pandocbounded{\includegraphics[keepaspectratio,alt={Average forgetting by method. Replay-based methods reduce forgetting compared with Naive Sequential SGD.}]{figures/v2_average_forgetting_by_method.png}}
 \caption{Average forgetting by method. Replay-based methods reduce forgetting compared with Naive Sequential SGD.}
+\Description{Average forgetting bar chart comparing Naive Sequential SGD, Random Replay, Uncertainty Replay, and Hybrid Replay.}
 \end{figure}
 
 \subsection{Final Macro-F1 Performance}\label{final-macro-f1-performance}
@@ -288,6 +290,7 @@ Random Replay achieves the strongest default final Macro-F1, 0.8587. Hybrid Repl
 \centering
 \pandocbounded{\includegraphics[keepaspectratio,alt={Average final Macro-F1 by method. Random Replay provides the strongest default balanced final performance.}]{figures/v2_average_final_macro_f1_by_method.png}}
 \caption{Average final Macro-F1 by method. Random Replay provides the strongest default balanced final performance.}
+\Description{Average final Macro-F1 bar chart comparing the continual-learning methods after the full task stream.}
 \end{figure}
 
 \subsection{Operating-Point Comparison}\label{operating-point-comparison}
@@ -322,6 +325,7 @@ These results show why adaptive IDS evaluation cannot rely on a single metric. A
 \centering
 \pandocbounded{\includegraphics[keepaspectratio,alt={Recall and false-positive operating-point tradeoff. Hybrid Replay is threshold-sensitive, while Random Replay gives the strongest practical balance.}]{figures/v2_final_operating_point_tradeoff.png}}
 \caption{Recall and false-positive operating-point tradeoff. Hybrid Replay is threshold-sensitive, while Random Replay gives the strongest practical balance.}
+\Description{Operating-point tradeoff chart comparing attack recall and false-positive rate across methods and Hybrid Replay thresholds.}
 \end{figure}
 
 \subsection{Memory-Size Ablation}\label{memory-size-ablation}
@@ -334,6 +338,7 @@ The 10000-example condition matches the 6000-example condition because the six-t
 \centering
 \pandocbounded{\includegraphics[keepaspectratio,alt={Random Replay memory-size ablation. Performance improves up to the effective 6000-example memory limit.}]{figures/v2_random_replay_memory_size_vs_forgetting.png}}
 \caption{Random Replay memory-size ablation. Performance improves up to the effective 6000-example memory limit.}
+\Description{Random Replay memory-size ablation chart showing forgetting as memory size increases.}
 \end{figure}
 
 \subsection{Summary of Findings}\label{summary-of-findings}
@@ -371,6 +376,7 @@ Because the detector is a linear SGD model, its learned coefficients can be insp
 \centering
 \pandocbounded{\includegraphics[keepaspectratio,alt={False-positive attack-pushing features. Timing, jitter, TTL, and connection-state features repeatedly pushed normal flows toward Attack.}]{figures/v2_false_positive_top_attack_pushing_features.png}}
 \caption{False-positive attack-pushing features. Timing, jitter, TTL, and connection-state features repeatedly pushed normal flows toward Attack.}
+\Description{False-positive feature-importance chart showing features that pushed normal flows toward Attack.}
 \end{figure}
 
 Global coefficients identify which features matter overall, but they do not explain individual alerts. For local explanations, we compute each feature contribution as:
