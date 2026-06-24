@@ -1,4 +1,4 @@
-\documentclass[sigconf,review,anonymous,nonacm]{acmart}
+\documentclass[sigconf,anonymous,nonacm]{acmart}
 
 \settopmatter{printacmref=false}
 \setcopyright{none}
@@ -36,7 +36,7 @@ We compare Naive Sequential SGD, Random Replay, Uncertainty Replay, Hybrid Repla
 
 \maketitle
 
-\section{1. Introduction}\label{introduction}
+\section{Introduction}\label{introduction}
 
 Intrusion detection systems operate in environments that change over time. New attack families emerge, adversaries modify tactics, network services evolve, infrastructure changes, and benign user behavior shifts. However, many machine-learning intrusion detection studies are still evaluated as static supervised-learning problems: a model is trained once on a fixed dataset and tested on held-out samples drawn from the same benchmark distribution. This setting is useful for controlled comparison, but it does not capture a central operational challenge: security models must continue adapting without losing previously useful threat knowledge.
 
@@ -71,7 +71,7 @@ This paper makes the following contributions:
   We add a local explanation and false-positive root-cause analysis layer that identifies recurring feature drivers of false alarms and connects continual-learning behavior to analyst-facing security concerns.
 \end{enumerate}
 
-\section{2. Related Work}\label{related-work}
+\section{Related Work}\label{related-work}
 
 This work connects intrusion detection benchmarks, continual learning, concept drift, and analyst-facing explainability. Our study differs from standard intrusion-detection benchmarking by treating the detector as an adaptive system that must learn over a sequence of changing threat and benign-traffic distributions.
 
@@ -105,7 +105,7 @@ Operational security systems must support analyst decision-making. Aggregate met
 
 This project uses coefficient-based global feature importance, local alert explanations, and false-positive root-cause analysis. These explanations are model-specific and should not be interpreted as causal proof of malicious behavior. However, they help identify recurring feature patterns that push predictions toward Attack, making it possible to connect continual-learning performance with analyst-facing triage concerns.
 
-\section{3. Problem Setup and Task Stream}\label{problem-setup-and-task-stream}
+\section{Problem Setup and Task Stream}\label{problem-setup-and-task-stream}
 
 We formulate adaptive intrusion detection as a sequential binary classification problem. At each task, the model observes a new attack family together with a task-specific subset of benign traffic. The detector must learn the current task while preserving performance on previously observed attack families.
 
@@ -119,25 +119,10 @@ The prediction problem is binary intrusion detection. For every task, the classi
 
 We construct a six-task stream in which attack families are introduced sequentially. This simulates a setting where a detector encounters new threat categories over time rather than receiving all attack families during initial training.
 
+The task stream is: T1 Generic, T2 Exploits, T3 Fuzzers, T4 DoS, T5 Reconnaissance, and T6 rare attacks, combining Analysis, Backdoor, Shellcode, and Worms.
+
 {\def\LTcaptype{none} % do not increment counter
-\begin{table*}[t]
-\centering
-\small
-\caption{Sequential attack-family task stream.}
-\label{tab:task-stream}
-\begin{tabular}{rll}
-\toprule
-Task & Binary Task & Attack Group \\
-\midrule
-1 & Normal vs Attack & Generic \\
-2 & Normal vs Attack & Exploits \\
-3 & Normal vs Attack & Fuzzers \\
-4 & Normal vs Attack & DoS \\
-5 & Normal vs Attack & Reconnaissance \\
-6 & Normal vs Attack & Rare attacks: Analysis, Backdoor, Shellcode, Worms \\
-\bottomrule
-\end{tabular}
-\end{table*}
+
 }
 
 After training on task t, the model is evaluated on all tasks seen so far and, for final evaluation, on the full set of task-specific test splits. This produces a task-by-task performance matrix that makes forgetting visible: if performance on an earlier attack group declines after later training, the model has lost prior threat knowledge.
@@ -171,7 +156,7 @@ The objective is not only to maximize final classification performance. A useful
 
 This framing treats intrusion detection as an operational continual-learning problem rather than a static benchmark classification task.
 
-\section{4. Methods}\label{methods}
+\section{Methods}\label{methods}
 
 We compare five sequential learning strategies under the task stream defined in Section 3. All methods use the same feature preprocessing, model family, task order, and evaluation protocol. The methods differ only in how they handle prior-task information during sequential updates.
 
@@ -211,7 +196,7 @@ The default binary decision threshold is 0.50. In intrusion detection, this thre
 
 Threshold-Tuned Hybrid Replay keeps the trained Hybrid Replay model fixed and changes only the decision threshold used at evaluation time. This isolates the effect of operating-point selection from the effect of training. The threshold analysis is important because security operations teams must balance detection coverage against analyst workload.
 
-\section{5. Experimental Design and Metrics}\label{experimental-design-and-metrics}
+\section{Experimental Design and Metrics}\label{experimental-design-and-metrics}
 
 This section describes the evaluation protocol, replay-memory configuration, and metrics used to compare sequential learning methods. The goal is to evaluate both continual-learning behavior and operational intrusion-detection behavior.
 
@@ -235,9 +220,9 @@ We also evaluate Random Replay under memory sizes of 1000, 3000, 6000, and 10000
 
 Forgetting measures how much performance on an earlier task declines after later tasks are learned. For each task i, we compute the difference between the best Macro-F1 achieved on that task during sequential training and the final Macro-F1 after the last task.
 
-forgetting\_i = best\_macro\_f1\_i - final\_macro\_f1\_i
+\[\mathrm{forgetting}_i = \mathrm{best\_macro\_f1}_i - \mathrm{final\_macro\_f1}_i\]
 
-average\_forgetting = mean(forgetting\_i)
+\[\mathrm{average\_forgetting} = \mathrm{mean}(\mathrm{forgetting}_i)\]
 
 Lower average forgetting indicates better retention of prior attack-family knowledge.
 
@@ -249,11 +234,11 @@ Macro-F1 is used as the primary balanced performance metric because intrusion-de
 
 Attack recall measures the fraction of true attack examples correctly identified as Attack:
 
-attack\_recall = true\_positives / (true\_positives + false\_negatives)
+\[\mathrm{attack\_recall} = \frac{\mathrm{true\_positives}}{\mathrm{true\_positives} + \mathrm{false\_negatives}}\]
 
 False-positive rate measures the fraction of normal examples incorrectly flagged as Attack:
 
-false\_positive\_rate = false\_positives / (false\_positives + true\_negatives)
+\[\mathrm{false\_positive\_rate} = \frac{\mathrm{false\_positives}}{\mathrm{false\_positives} + \mathrm{true\_negatives}}\]
 
 False-positive rate is especially important in security operations because false alarms consume analyst time and can reduce trust in detection systems.
 
@@ -263,7 +248,7 @@ For Hybrid Replay, we evaluate multiple decision thresholds. The trained model i
 
 Lower thresholds generally increase recall but produce more false positives. Higher thresholds generally reduce false positives but may miss more attacks. We therefore interpret Hybrid Replay through its recall/FPR tradeoff rather than a single default threshold.
 
-\section{6. Results}\label{results}
+\section{Results}\label{results}
 
 We evaluate the methods on the disjoint-normal task stream. The results show that replay substantially improves retention over naive sequential updating, but that retention alone is not sufficient for operational intrusion detection. The best method must also maintain recall while controlling false positives.
 
@@ -364,7 +349,7 @@ The main findings are:
 
 Overall, the results support the view that continual intrusion detection should be evaluated as an operational tradeoff. The best method is not simply the one with the lowest forgetting or highest recall, but the method that learns new threats, retains older threats, and controls false positives under shifting benign traffic.
 
-\section{7. Explainability and False-Positive Root-Cause Analysis}\label{explainability-and-false-positive-root-cause-analysis}
+\section{Explainability and False-Positive Root-Cause Analysis}\label{explainability-and-false-positive-root-cause-analysis}
 
 Aggregate metrics show whether a detector performs well, but they do not explain why specific alerts occur. For intrusion detection, this matters because false positives consume analyst time and can reduce trust in adaptive models. We therefore add an explanation and error-analysis layer for the final Random Replay model, which had the best practical operating balance in Section 6.
 
@@ -381,7 +366,7 @@ Because the detector is a linear SGD model, its learned coefficients can be insp
 
 Global coefficients identify which features matter overall, but they do not explain individual alerts. For local explanations, we compute each feature contribution as:
 
-local contribution = transformed feature value × model coefficient
+\[\mathrm{local\ contribution} = \mathrm{transformed\ feature\ value} \times \mathrm{model\ coefficient}\]
 
 Positive local contributions push a flow toward Attack, while negative contributions push it toward Normal. We generated local explanations for selected high-confidence alerts, including true positives and false positives across tasks.
 
@@ -389,28 +374,10 @@ Positive local contributions push a flow toward Attack, while negative contribut
 
 The false-positive analysis shows that false alarms were not random. Normal flows were repeatedly pushed toward Attack by timing, jitter, TTL, and connection-state features.
 
-The strongest attack-pushing features in false positives were:
+The strongest attack-pushing features in false positives were \texttt{sjit}, \texttt{dttl}, \texttt{djit}, \texttt{ct\_state\_ttl}, \texttt{sttl}, \texttt{state\_FIN}, and \texttt{ct\_dst\_sport\_ltm}. These features correspond to jitter, TTL, connection-state, and recent service-port-count behavior.
 
 {\def\LTcaptype{none} % do not increment counter
-\begin{table*}[t]
-\centering
-\small
-\caption{Recurring feature patterns in false-positive explanations.}
-\label{tab:false-positive-features}
-\begin{tabular}{ll}
-\toprule
-Feature & False-positive interpretation \\
-\midrule
-\texttt{sjit} & Source jitter contributed strongly to false-positive attack predictions. \\
-\texttt{dttl} & Destination TTL repeatedly pushed normal flows toward Attack. \\
-\texttt{djit} & Destination jitter contributed to false-positive predictions. \\
-\texttt{ct\_state\_ttl} & State/TTL count behavior pushed false positives toward Attack. \\
-\texttt{sttl} & Source TTL contributed to false-positive predictions. \\
-\texttt{state\_FIN} & FIN connection state appeared repeatedly in false-positive explanations. \\
-\texttt{ct\_dst\_sport\_ltm} & Recent destination service-port count contributed to false-positive predictions. \\
-\bottomrule
-\end{tabular}
-\end{table*}
+
 }
 
 True positives shared some TTL and connection-state signals, but they more often included stronger packet, byte, and loss-related evidence such as \texttt{sbytes}, \texttt{sloss}, \texttt{dpkts}, and \texttt{dloss}. This suggests a useful triage distinction: false positives were often driven by timing and state-like behavior, while true positives more often contained stronger traffic-volume or loss evidence.
@@ -421,7 +388,7 @@ These explanations are model-specific and should not be interpreted as causal pr
 
 The results suggest that continual-learning IDS evaluation should include error analysis, not only aggregate metrics. A replay strategy may reduce forgetting and improve recall while still producing systematic false positives. Identifying recurring false-positive drivers can inform threshold tuning, calibration, memory selection, and analyst-facing summaries.
 
-\section{8. Limitations and Threats to Validity}\label{limitations-and-threats-to-validity}
+\section{Limitations and Threats to Validity}\label{limitations-and-threats-to-validity}
 
 This study has several limitations.
 
@@ -441,7 +408,7 @@ Seventh, replay memory can create operational constraints. Storing historical tr
 
 Finally, the analyst-summary layer is a prototype. The main contribution of this paper is the continual-learning evaluation and false-positive root-cause analysis, not a validated SOC assistant. Future work should evaluate analyst-facing summaries for faithfulness, hallucination risk, calibration, and usefulness in realistic review workflows.
 
-\section{9. Conclusion}\label{conclusion}
+\section{Conclusion}\label{conclusion}
 
 This paper presented Adaptive Threat Memory, a replay-based continual-learning study for intrusion detection under attack-family drift and benign-traffic drift. Using UNSW-NB15, we constructed a six-task stream in which new attack families arrive sequentially and normal traffic is partitioned across tasks. This setup evaluates not only whether a detector can learn new threats, but also whether it can retain older threat knowledge while controlling false positives under changing benign behavior.
 
