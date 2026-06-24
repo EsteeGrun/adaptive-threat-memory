@@ -50,6 +50,8 @@ Continual learning studies how models can learn from a sequence of tasks without
 
 Regularization-based methods such as Elastic Weight Consolidation [3] reduce forgetting by discouraging changes to parameters that are important for previous tasks. Distillation-based approaches such as Learning without Forgetting [4] preserve previous capabilities by using prior model outputs as soft targets while learning new tasks. Replay-based approaches instead store or generate examples from previous tasks and mix them with new data during training.
 
+More recent work on Nested Learning views machine-learning models as systems of nested, multi-level, or parallel optimization problems, each with its own context flow and update timescale [@behrouz2025nested]. This perspective is relevant to continual learning because it connects memory, optimization, and adaptation in a unified framework, suggesting that long-term retention may require explicit multi-timescale learning mechanisms rather than only task-level retraining or replay.
+
 This project focuses on replay because replay is simple, operationally interpretable, and directly related to the question of what past threat examples should be retained in memory.
 
 ### 2.3 Continual Learning for Intrusion Detection
@@ -358,7 +360,7 @@ Second, the task ordering is manually designed. Different attack-family ordering
 
 Third, rare attacks are underrepresented. The final task combines Analysis, Backdoor, Shellcode, and Worms into a rare-attack group, but these categories have fewer examples than larger attack families such as Generic or Exploits. This may make rare-attack performance less stable.
 
-Fourth, the current models are linear SGD classifiers. This choice supports efficient incremental updates and coefficient-based explainability, but it does not capture the full range of nonlinear models used in modern intrusion detection. Future work should compare replay-based online learning with neural models, tree-based models, and calibrated ensembles.
+Fourth, the current models are linear SGD classifiers. This choice supports efficient incremental updates and coefficient-based explainability, but it does not capture the full range of nonlinear models used in modern intrusion detection. Future work should compare replay-based online learning with neural models, tree-based models, and calibrated ensembles. A natural future direction is to move beyond fixed replay buffers and linear online models toward architectures with explicit multi-timescale memory, such as Nested Learning-style systems [@behrouz2025nested], which may better support continual adaptation under both attack drift and benign drift.
 
 Fifth, this study focuses on replay-based continual learning. Additional continual-learning baselines such as Elastic Weight Consolidation, Learning without Forgetting, or other regularization-based approaches would strengthen the comparison.
 
