@@ -270,47 +270,43 @@ Overall, the results support the view that continual intrusion detection should 
 
 ## 7. Explainability and False-Positive Root-Cause Analysis
 
-Aggregate metrics show whether a model performs well, but operational intrusion detection also requires understanding why alerts occur and why benign traffic is misclassified as malicious. To address this, we add an explainability and error-analysis layer for the final Random Replay model.
+Aggregate metrics show whether a detector performs well, but they do not explain why specific alerts occur. For intrusion detection, this matters because false positives consume analyst time and can reduce trust in adaptive models. We therefore add an explanation and error-analysis layer for the final Random Replay model, which had the best practical operating balance in Section 6.
 
 ### 7.1 Global and Local Explanations
 
-Because the Random Replay detector is a linear SGD model, its learned coefficients can be inspected directly. Positive coefficients push predictions toward the Attack class, while negative coefficients push predictions toward the Normal class. The strongest attack-pushing features include TTL, service, state, packet-count, byte-count, jitter, loss, and connection-count features.
+Because the detector is a linear SGD model, its learned coefficients can be inspected directly. Positive coefficients push predictions toward the Attack class, while negative coefficients push predictions toward the Normal class. The strongest attack-pushing feature groups include TTL, service, state, packet-count, byte-count, jitter, loss, and connection-count features.
 
-![False Positive Attack-Pushing Features](figures/v2_false_positive_top_attack_pushing_features.png)
+![False-positive attack-pushing features. Timing, jitter, TTL, and connection-state features repeatedly pushed normal flows toward Attack.](figures/v2_false_positive_top_attack_pushing_features.png)
 
-Global coefficients show which features the model weights strongly overall, but they do not explain individual alerts. For local explanations, we compute each feature’s contribution as:
+Global coefficients identify which features matter overall, but they do not explain individual alerts. For local explanations, we compute each feature contribution as:
 
-```text
 local contribution = transformed feature value × model coefficient
-```
 
-Positive local contributions push a flow toward Attack, while negative contributions push it toward Normal. We generated local explanations for selected high-confidence alerts, including one true positive and one false positive from each task.
+Positive local contributions push a flow toward Attack, while negative contributions push it toward Normal. We generated local explanations for selected high-confidence alerts, including true positives and false positives across tasks.
 
 ### 7.2 False-Positive Root-Cause Analysis
 
-The false-positive analysis showed that false alarms were not random. Normal flows were repeatedly pushed toward Attack by timing, jitter, TTL, and connection-state features.
+The false-positive analysis shows that false alarms were not random. Normal flows were repeatedly pushed toward Attack by timing, jitter, TTL, and connection-state features.
 
 The strongest attack-pushing features in false positives were:
 
-| Feature            | Interpretation                                                                   |
+| Feature            | False-positive interpretation                                                    |
 | ------------------ | -------------------------------------------------------------------------------- |
 | `sjit`             | Source jitter contributed strongly to false-positive attack predictions.         |
-| `dttl`             | Destination TTL repeatedly pushed flows toward Attack.                           |
+| `dttl`             | Destination TTL repeatedly pushed normal flows toward Attack.                    |
 | `djit`             | Destination jitter contributed to false-positive predictions.                    |
 | `ct_state_ttl`     | State/TTL count behavior pushed false positives toward Attack.                   |
 | `sttl`             | Source TTL contributed to false-positive predictions.                            |
 | `state_FIN`        | FIN connection state appeared repeatedly in false-positive explanations.         |
 | `ct_dst_sport_ltm` | Recent destination service-port count contributed to false-positive predictions. |
 
+True positives shared some TTL and connection-state signals, but they more often included stronger packet, byte, and loss-related evidence such as `sbytes`, `sloss`, `dpkts`, and `dloss`. This suggests a useful triage distinction: false positives were often driven by timing and state-like behavior, while true positives more often contained stronger traffic-volume or loss evidence.
 
-True positives shared some of these signals, especially TTL and connection-state features. However, true positives more often included stronger packet, byte, and loss-related evidence such as `sbytes`, `sloss`, `dpkts`, and `dloss`. This suggests a useful triage distinction: false positives are often driven by timing and state-like behavior, while true positives contain stronger traffic-volume or loss evidence.
+### 7.3 Analyst-Facing Implications
 
-### 7.3 Analyst-Facing Implication
+These explanations are model-specific and should not be interpreted as causal proof that a flow is malicious. Their purpose is narrower: to identify recurring feature patterns that push the detector toward Attack and to help analysts understand why false alarms occur.
 
-The project also includes a prototype analyst-summary layer that converts local explanations into SOC-style summaries. These summaries report the alert ID, task, attack score, top attack-pushing features, top normal-pushing features, and a recommended analyst action. The summaries describe model evidence, not confirmed malicious behavior.
-
-The explainability results show that replay-based continual learning should not be evaluated only with aggregate metrics. A model can achieve strong Macro-F1 and recall while still producing systematic false positives. By identifying which features repeatedly drive false alarms, we can better understand analyst workload and identify opportunities for threshold tuning, calibration, and improved memory selection.
-
+The results suggest that continual-learning IDS evaluation should include error analysis, not only aggregate metrics. A replay strategy may reduce forgetting and improve recall while still producing systematic false positives. Identifying recurring false-positive drivers can inform threshold tuning, calibration, memory selection, and analyst-facing summaries.
 
 ## 8. Limitations and Future Work
 
