@@ -158,48 +158,55 @@ Threshold-Tuned Hybrid Replay keeps the trained Hybrid Replay model fixed and ch
 
 ## 5. Experimental Design and Metrics
 
-This section describes the experimental protocol and evaluation metrics used to compare sequential learning methods. The evaluation measures not only final detection performance, but also retention of older threat knowledge and the operational cost of false positives.
+This section describes the evaluation protocol, replay-memory configuration, and metrics used to compare sequential learning methods. The goal is to evaluate both continual-learning behavior and operational intrusion-detection behavior.
 
 ### 5.1 Experimental Protocol
 
-For each task in the sequential stream, the data is split into training and testing subsets using a stratified split so that both Normal and Attack labels are represented. The same task order and preprocessing pipeline are used for all methods.
+For each task in the sequence, the data is split into training and testing subsets using stratified sampling so that both Normal and Attack labels are represented. The same task order, preprocessing pipeline, and evaluation procedure are used for all methods.
 
-The model is trained sequentially. At training step `t`, the model receives data from task `T_t`. For replay-based methods, training data consists of the current task plus examples stored in replay memory. After each training step, the model is evaluated on every task in the stream. This produces a task-by-task performance matrix used to measure forgetting and final performance.
+Training proceeds sequentially. At step t, the model is updated using task Tt. For replay-based methods, the training batch also includes examples sampled from the replay memory. After each training step, the model is evaluated on every task-specific test set. This produces a performance matrix showing how each task's performance changes as later tasks are learned.
 
-### 5.2 Replay Memory
+This protocol allows us to measure three behaviors simultaneously: current-task learning, retention of earlier attack families, and false-positive behavior under shifting benign traffic.
 
-Replay-based methods use a fixed-size memory buffer. In the main disjoint-normal experiments, the replay memory size is 6000 examples. Examples are added after each task, with class-balanced sampling used when possible.
+### 5.2 Replay Memory Configuration
 
-We also conduct a Random Replay memory-size ablation using memory sizes of 1000, 3000, 6000, and 10000 examples. Because the six-task setup adds 1000 examples per task, the effective maximum buffer size is 6000 examples; therefore, the 10000-example setting is expected to match the 6000-example setting.
+Replay-based methods use a fixed-size memory buffer. In the main disjoint-normal experiments, the memory budget is 6000 examples. Examples are added to memory after each task, using class-balanced sampling when possible so that Normal and Attack examples are both represented.
 
-### 5.3 Evaluation Metrics
+Random Replay samples retained examples uniformly from memory. Uncertainty Replay prioritizes examples with predicted attack probabilities closest to 0.5. Hybrid Replay combines random and uncertainty-based memory selection.
 
-The main metrics are average forgetting, Macro-F1, attack recall, and false-positive rate. Average forgetting measures how much performance on a task declines after later tasks are learned. For each task, forgetting is the difference between the best Macro-F1 achieved during training and the final Macro-F1 after the last task.
+We also evaluate Random Replay under memory sizes of 1000, 3000, 6000, and 10000 examples. Because the six-task setup adds up to 1000 examples per task, the effective maximum buffer size is 6000 examples; therefore, the 10000-example condition is expected to match the 6000-example condition.
 
-```text
+### 5.3 Forgetting Metric
+
+Forgetting measures how much performance on an earlier task declines after later tasks are learned. For each task i, we compute the difference between the best Macro-F1 achieved on that task during sequential training and the final Macro-F1 after the last task.
+
 forgetting_i = best_macro_f1_i - final_macro_f1_i
+
 average_forgetting = mean(forgetting_i)
-```
 
-Macro-F1 is used as the primary final performance metric because it balances performance across Normal and Attack classes. This is important for intrusion detection because accuracy alone can be misleading when classes are imbalanced.
+Lower average forgetting indicates better retention of prior attack-family knowledge.
 
-Attack recall measures the proportion of actual attack examples correctly classified as Attack.
+### 5.4 Detection Metrics
 
-```text
+We report Macro-F1, attack recall, false-positive rate, precision, and accuracy. The main analysis emphasizes Macro-F1, attack recall, and false-positive rate.
+
+Macro-F1 is used as the primary balanced performance metric because intrusion-detection data can be imbalanced. Accuracy alone may obscure poor performance on the minority class.
+
+Attack recall measures the fraction of true attack examples correctly identified as Attack:
+
 attack_recall = true_positives / (true_positives + false_negatives)
-```
 
-False-positive rate measures the proportion of normal examples incorrectly classified as Attack.
+False-positive rate measures the fraction of normal examples incorrectly flagged as Attack:
 
-```text
 false_positive_rate = false_positives / (false_positives + true_negatives)
-```
 
-Precision and accuracy are also reported as supporting metrics, but the main analysis emphasizes forgetting, Macro-F1, attack recall, and false-positive rate.
+False-positive rate is especially important in security operations because false alarms consume analyst time and can reduce trust in detection systems.
 
-### 5.4 Operating-Point Evaluation
+### 5.5 Operating-Point Evaluation
 
-For Hybrid Replay, we also evaluate different decision thresholds. Lower thresholds tend to increase attack recall but produce more false positives, while higher thresholds reduce false positives but may miss more attacks. This operating-point analysis is important because intrusion detection systems must balance threat detection against analyst workload.
+For Hybrid Replay, we evaluate multiple decision thresholds. The trained model is fixed; only the threshold used to convert attack scores into binary predictions changes. This separates model training from deployment-time operating-point selection.
+
+Lower thresholds generally increase recall but produce more false positives. Higher thresholds generally reduce false positives but may miss more attacks. We therefore interpret Hybrid Replay through its recall/FPR tradeoff rather than a single default threshold.
 
 
 ## 6. Results
