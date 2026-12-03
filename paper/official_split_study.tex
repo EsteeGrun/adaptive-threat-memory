@@ -1,0 +1,146 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,booktabs}
+\usepackage[hidelinks]{hyperref}
+\title{Replay Retention and False-Alarm Control\\
+in Sequential Intrusion Detection}
+\author{Esther Katya Gruen}
+\date{December 2026 --- Working manuscript}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Replay is often evaluated by how well an incremental classifier retains past
+tasks. For intrusion detection, it is also important to ask whether a threshold
+chosen to limit false positives retains that operating point on independent
+examples. We compare four linear incremental classifiers on six constructed
+UNSW-NB15 tasks using the dataset's supplied split, exact cross-split feature
+overlap exclusion, and preprocessing fitted only on the first training task.
+At each checkpoint, thresholds are selected on seen-task validation data.
+Across five paired seeds, the three replay variants reduce mean forgetting
+from 0.193 to 0.041--0.045. Their final test false-positive rates average
+0.225--0.240 despite a 0.10 validation target. Retention and operating-point
+transfer are distinct properties. The results are specific to this fixed-order
+benchmark and do not establish deployment performance or superiority among
+replay variants.
+\end{abstract}
+
+\section{Research Question}
+Can a memory of previously labelled flows reduce forgetting without sacrificing
+false-alarm control as new attack families enter a training stream? Experience
+replay is a common continual-learning reference \cite{chaudhry2019}. We use
+it to separate two questions: whether the model retains discrimination on
+earlier tasks and whether the decision threshold selected on validation data
+transfers to the test partition. The focus is the evaluation protocol and
+failure of that transfer, not a new detection architecture.
+
+\section{Data and Protocol}
+UNSW-NB15 combines modern normal activities and synthetic attack behavior
+from a cyber range \cite{moustafa2015,moustafa2016,unsw}. We use the supplied
+175,341-row training and 82,332-row testing CSVs. The protocol removes
+identifier and target columns from the feature keys, keeps one training row
+per exact feature key, and excludes test rows matching any training key.
+This leaves 101,040 training and 73,791 test rows before train/validation
+partitioning. Repeated rows within the test partition can remain. This
+screen does not establish independence at the source-session level.
+
+We construct six sequential tasks: Generic, Exploits, Fuzzers, DoS,
+Reconnaissance, and a group with Analysis, Backdoor, Shellcode, and Worms.
+Within each source partition, shuffled normal rows are split into disjoint
+chunks, one per task. The labels are binary, normal or attack; family names
+specify task membership, not prediction targets. We reserve 20\% of each
+task's source training rows by stratified sampling for validation. Numeric
+scaling and categorical vocabulary are fitted only on task 1 training and
+frozen thereafter; unseen categories are ignored. The task stream is
+category-ordered, not chronological.
+
+\section{Models and Operating Points}
+The shared classifier is logistic-loss SGD with L2 regularization and three
+epochs per task. Sequential SGD sees only the current training task.
+Random replay selects approximately class-balanced examples; uncertainty
+replay ranks examples by proximity of their predicted score to 0.5 within
+classes; hybrid replay combines the two selection rules and replaces
+duplicates to fill the quota where possible. Replay uses at most 6,000
+examples, adding up to 1,000 after each task. All methods share the same
+partitions for each of seeds 1 through 5. Replay adds training updates, so
+the comparison against sequential SGD is not compute-matched.
+
+For each method and checkpoint, we search a fixed threshold grid on
+seen-task validation scores. We maximize mean task macro F1 among thresholds
+with mean validation false-positive rate at most 0.10; ties favor lower
+false-positive rate and then the higher threshold. If the grid has no feasible
+point, the rule predicts no positives. The selected threshold is applied to
+test data without modification. We also report a fixed threshold of 0.50.
+
+\section{Measures and Results}
+Let $M_{t,j}$ denote test macro F1 for task $j$ after training through task $t$,
+using the threshold chosen for that checkpoint. The terminal score is the
+unweighted mean of $M_{6,j}$ over all six tasks. Forgetting is
+\[
+F = \frac{1}{5}\sum_{j=1}^{5}
+\big(\max_{j\le t\le 6} M_{t,j} - M_{6,j}\big).
+\]
+Under adaptive thresholds this quantity includes effects of both learning and
+threshold changes. Recall and false-positive rate are also averaged equally
+over the six tasks; they are not pooled per-flow estimates.
+
+\begin{table}[ht]
+\centering
+\caption{Validation-selected operating points. Means and standard deviations
+over five paired seeds.}
+\label{tab:main}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Method & Forgetting & Final macro F1 & Recall & False-positive rate \\
+\midrule
+Sequential  & $0.193\pm0.011$ & $0.647\pm0.010$ & $0.665\pm0.012$ & $0.260\pm0.018$ \\
+Random      & $0.045\pm0.010$ & $0.779\pm0.007$ & $0.860\pm0.015$ & $0.240\pm0.023$ \\
+Uncertainty & $0.044\pm0.010$ & $0.785\pm0.010$ & $0.855\pm0.008$ & $0.229\pm0.014$ \\
+Hybrid      & $0.041\pm0.009$ & $0.788\pm0.011$ & $0.857\pm0.024$ & $0.225\pm0.027$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Replay has lower mean forgetting and higher mean terminal macro F1 than
+sequential training in this benchmark (Table~\ref{tab:main}). A fixed 0.50
+threshold yields the same retention direction: mean forgetting is 0.244 for
+sequential training and 0.069--0.075 for replay. The validation-selected
+operating points do not transfer the 10\% false-positive target to test for
+any method at the level of the reported mean. Lower forgetting should not
+be interpreted as control of analyst workload.
+
+\section{Limitations and Reproducibility}
+The supplied test partition was involved in earlier exploratory work that
+pooled the source files. The present protocol isolates it during model
+fitting and threshold selection, but it is not a previously unseen source
+for the broader research program. The five seeds share a dataset and attack
+order; their variation is not uncertainty over independent networks or time
+periods. Exact feature exclusion changes the evaluation population and
+does not remove all dependencies. A stronger follow-up should freeze the
+protocol and repeat it on an independent, temporally partitioned dataset,
+with precision--recall curves, per-task counts, compute-matched baselines,
+and calibration diagnostics. No prospective deployment or autonomous action
+is evaluated.
+
+The \href{https://github.com/EsteeGrun/adaptive-threat-memory}{research
+repository} contains the runner, source-file hashes, per-seed metrics, and
+aggregate tables. Download the two CSVs from the dataset provider
+\cite{unsw}; raw flow data are not needed in the code repository.
+
+\begin{thebibliography}{9}
+\bibitem{chaudhry2019} A. Chaudhry et al.
+Efficient Lifelong Learning with A-GEM. ICLR, 2019.
+\url{https://arxiv.org/abs/1812.00420}.
+\bibitem{moustafa2015} N. Moustafa and J. Slay.
+UNSW-NB15: a comprehensive data set for network intrusion detection systems
+(UNSW-NB15 network data set). MilCIS, 2015.
+\bibitem{moustafa2016} N. Moustafa and J. Slay.
+The evaluation of Network Anomaly Detection Systems: Statistical analysis of
+the UNSW-NB15 data set and the comparison with the KDD99 data set.
+\emph{Information Security Journal: A Global Perspective}, 2016.
+\bibitem{unsw} UNSW Canberra. The UNSW-NB15 Dataset.
+\url{https://research.unsw.edu.au/projects/unsw-nb15-dataset}.
+\end{thebibliography}
+\end{document}

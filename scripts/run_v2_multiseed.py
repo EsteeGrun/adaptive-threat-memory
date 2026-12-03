@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Adaptive Threat Memory - Version 2 Multi-Seed Runner
+Adaptive Threat Memory - Official-Split Replay Benchmark
 
 What this adds:
 1. Runs Naive Sequential, Random Replay, Uncertainty Replay, and Hybrid Replay.
@@ -21,7 +21,10 @@ Run from repo root:
 from __future__ import annotations
 
 import argparse
-import warnings
+import hashlib
+import json
+import platform
+from importlib.metadata import version
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -46,9 +49,6 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 import matplotlib.pyplot as plt
 
 
-warnings.filterwarnings("ignore")
-
-
 TASKS: List[Tuple[str, List[str]]] = [
     ("Generic", ["Generic"]),
     ("Exploits", ["Exploits"]),
@@ -59,89 +59,35 @@ TASKS: List[Tuple[str, List[str]]] = [
 ]
 
 
-def find_data_files(data_dir: Path) -> List[Path]:
-    """Find likely UNSW-NB15 CSV files."""
-    if not data_dir.exists():
-        raise FileNotFoundError(f"Data directory does not exist: {data_dir}")
-
-    csvs = list(data_dir.rglob("*.csv"))
-    likely = [
-        p for p in csvs
-        if "unsw" in p.name.lower()
-        or "nb15" in p.name.lower()
-        or "training-set" in p.name.lower()
-        or "testing-set" in p.name.lower()
-    ]
-
-    if likely:
-        return sorted(likely)
-
-    if csvs:
-        print("WARNING: No obvious UNSW files found. Using all CSV files under data_dir.")
-        return sorted(csvs)
-
-    raise FileNotFoundError(f"No CSV files found under {data_dir}")
-
-
-def load_unsw(data_dir: Path) -> pd.DataFrame:
-    """Load UNSW-NB15 files and concatenate them."""
-    files = find_data_files(data_dir)
-    print("Loading data files:")
-    frames = []
-    for p in files:
-        print(f"  - {p}")
-        frames.append(pd.read_csv(p, low_memory=False))
-
-    df = pd.concat(frames, ignore_index=True)
-
-    if "attack_cat" not in df.columns:
-        raise ValueError("Expected column 'attack_cat' not found.")
-
-    if "label" not in df.columns:
-        raise ValueError("Expected column 'label' not found.")
-
+def read_unsw(path: Path) -> pd.DataFrame:
+    df = pd.read_csv(path, encoding="utf-8-sig", low_memory=False)
     df["attack_cat"] = df["attack_cat"].astype(str).str.strip()
-    df["label"] = pd.to_numeric(df["label"], errors="coerce").fillna(0).astype(int)
-
-    # Remove obvious ID columns if present.
-    for col in ["id", "ID"]:
-        if col in df.columns:
-            df = df.drop(columns=[col])
-
-    print(f"Loaded shape: {df.shape}")
-    print("Label counts:")
-    print(df["label"].value_counts(dropna=False).to_string())
-    print("Attack category counts:")
-    print(df["attack_cat"].value_counts(dropna=False).head(20).to_string())
-
-    return df
+    if not df["label"].isin([0, 1]).all():
+        raise ValueError(f"Non-binary or missing labels in {path}")
+    return df.drop(columns=["id", "ID"], errors="ignore")
 
 
-def build_disjoint_normal_tasks(
-    df: pd.DataFrame,
-    seed: int,
-    test_size: float = 0.30,
-) -> List[Dict]:
-    """
-    Build six tasks:
-    T1: Normal chunk 1 vs Generic
-    ...
-    T6: Normal chunk 6 vs Rare attacks
+def isolate_official_splits(train: pd.DataFrame, test: pd.DataFrame):
+    """Prevent exact duplicate feature rows crossing train/validation/test."""
+    features = train.columns.drop(["attack_cat", "label"])
+    train_keys = pd.util.hash_pandas_object(train[features], index=False)
+    test_keys = pd.util.hash_pandas_object(test[features], index=False)
+    train_unique = train.loc[~train_keys.duplicated()].reset_index(drop=True)
+    test_disjoint = test.loc[~test_keys.isin(train_keys)].reset_index(drop=True)
+    return train_unique, test_disjoint
 
-    Normal traffic is partitioned into disjoint chunks.
-    """
-    rng = np.random.default_rng(seed)
 
-    normal_mask = (df["label"] == 0) | (df["attack_cat"].str.lower() == "normal")
+def partition_tasks(df: pd.DataFrame, seed: int):
+    normal_mask = df["label"] == 0
     normal_df = df.loc[normal_mask].copy()
     attack_df = df.loc[~normal_mask].copy()
 
     normal_df = normal_df.sample(frac=1.0, random_state=seed).reset_index(drop=True)
-    normal_chunks = np.array_split(normal_df, len(TASKS))
+    normal_chunks = np.array_split(np.arange(len(normal_df)), len(TASKS))
 
     tasks = []
-    for idx, (task_name, categories) in enumerate(TASKS, start=1):
-        task_normals = normal_chunks[idx - 1]
+    for idx, (_, categories) in enumerate(TASKS, start=1):
+        task_normals = normal_df.iloc[normal_chunks[idx - 1]]
         task_attacks = attack_df[attack_df["attack_cat"].isin(categories)].copy()
 
         if task_attacks.empty:
@@ -160,10 +106,19 @@ def build_disjoint_normal_tasks(
         for col in X.select_dtypes(include=["object"]).columns:
             X[col] = X[col].astype(str).fillna("missing")
 
-        X_train, X_test, y_train, y_test = train_test_split(
+        tasks.append((X.reset_index(drop=True), y.reset_index(drop=True)))
+    return tasks
+
+
+def build_disjoint_normal_tasks(train: pd.DataFrame, test: pd.DataFrame, seed: int):
+    tasks = []
+    for idx, ((task_name, categories), (X, y), (X_test, y_test)) in enumerate(
+        zip(TASKS, partition_tasks(train, seed), partition_tasks(test, seed)), start=1
+    ):
+        X_train, X_val, y_train, y_val = train_test_split(
             X,
             y,
-            test_size=test_size,
+            test_size=0.20,
             stratify=y,
             random_state=seed + idx,
         )
@@ -174,8 +129,10 @@ def build_disjoint_normal_tasks(
                 "task_name": task_name,
                 "attack_categories": ",".join(categories),
                 "X_train": X_train.reset_index(drop=True),
+                "X_val": X_val.reset_index(drop=True),
                 "X_test": X_test.reset_index(drop=True),
                 "y_train": y_train.reset_index(drop=True).to_numpy(),
+                "y_val": y_val.reset_index(drop=True).to_numpy(),
                 "y_test": y_test.reset_index(drop=True).to_numpy(),
             }
         )
@@ -184,11 +141,11 @@ def build_disjoint_normal_tasks(
 
 
 def make_preprocessor(tasks: List[Dict]) -> ColumnTransformer:
-    """Fit one preprocessing pipeline shared by all methods."""
-    all_train_X = pd.concat([t["X_train"] for t in tasks], ignore_index=True)
+    """Fit once on task 1 so future tasks cannot set model preprocessing."""
+    first_train = tasks[0]["X_train"]
 
-    categorical_cols = all_train_X.select_dtypes(include=["object", "category", "bool"]).columns.tolist()
-    numeric_cols = [c for c in all_train_X.columns if c not in categorical_cols]
+    numeric_cols = first_train.select_dtypes(include="number").columns.tolist()
+    categorical_cols = [c for c in first_train.columns if c not in numeric_cols]
 
     try:
         ohe = OneHotEncoder(handle_unknown="ignore", sparse_output=True)
@@ -204,7 +161,7 @@ def make_preprocessor(tasks: List[Dict]) -> ColumnTransformer:
         sparse_threshold=0.3,
     )
 
-    preprocessor.fit(all_train_X)
+    preprocessor.fit(first_train)
     return preprocessor
 
 
@@ -213,8 +170,8 @@ def transform_tasks(tasks: List[Dict], preprocessor: ColumnTransformer) -> List[
     out = []
     for t in tasks:
         new_t = dict(t)
-        new_t["X_train_t"] = preprocessor.transform(t["X_train"])
-        new_t["X_test_t"] = preprocessor.transform(t["X_test"])
+        for split in ("train", "val", "test"):
+            new_t[f"X_{split}_t"] = sparse.csr_matrix(preprocessor.transform(t[f"X_{split}"]))
         out.append(new_t)
     return out
 
@@ -356,6 +313,24 @@ def evaluate_model(
     }
 
 
+def select_threshold(model, seen_tasks: List[Dict], thresholds: List[float]) -> float:
+    """Maximize validation task-macro F1 subject to mean validation FPR <= 10%."""
+    predictions = [
+        (model.predict_proba(task["X_val_t"])[:, 1], task["y_val"])
+        for task in seen_tasks
+    ]
+    feasible = []
+    for threshold in thresholds:
+        f1, fpr = [], []
+        for scores, labels in predictions:
+            pred = scores >= threshold
+            f1.append(f1_score(labels, pred, average="macro", zero_division=0))
+            fpr.append(np.mean(pred[labels == 0]))
+        if np.mean(fpr) <= 0.10:
+            feasible.append((np.mean(f1), -np.mean(fpr), threshold))
+    return max(feasible)[2] if feasible else 1.01
+
+
 def run_method_for_seed(
     tasks: List[Dict],
     seed: int,
@@ -422,13 +397,12 @@ def run_method_for_seed(
             y_memory=y_memory,
         )
 
-        # Evaluate on all tasks after this training step.
-        for threshold in thresholds:
-            operating_point = method_name
-            if method_name == "Hybrid Replay" and threshold != 0.50:
-                operating_point = f"Hybrid Replay threshold {threshold:.2f}"
-
-            for eval_task in tasks:
+        seen_tasks = tasks[:train_step]
+        calibrated = select_threshold(model, seen_tasks, thresholds)
+        for operating_point, threshold in [
+            (method_name, 0.50), (f"{method_name} (validation)", calibrated)
+        ]:
+            for eval_task in seen_tasks:
                 metrics = evaluate_model(
                     model=model,
                     X_test=eval_task["X_test_t"],
@@ -456,10 +430,10 @@ def summarize_seed_results(task_metrics: pd.DataFrame, n_tasks: int) -> pd.DataF
     """Convert task-by-task metrics into one row per seed/method/operating point."""
     rows = []
 
-    group_cols = ["seed", "method", "operating_point", "threshold"]
+    group_cols = ["seed", "method", "operating_point"]
 
     for keys, group in task_metrics.groupby(group_cols):
-        seed, method, operating_point, threshold = keys
+        seed, method, operating_point = keys
 
         final = group[group["train_step"] == n_tasks].copy()
 
@@ -494,7 +468,6 @@ def summarize_seed_results(task_metrics: pd.DataFrame, n_tasks: int) -> pd.DataF
                 "seed": seed,
                 "method": method,
                 "operating_point": operating_point,
-                "threshold": threshold,
                 "avg_forgetting": float(np.mean(forgetting_values)),
                 "avg_forgetting_excluding_final": float(np.mean(forgetting_excluding_final_values)),
                 "final_macro_f1": final_macro_f1,
@@ -520,7 +493,7 @@ def aggregate_results(seed_summary: pd.DataFrame) -> pd.DataFrame:
         "final_false_positive_rate",
     ]
 
-    grouped = seed_summary.groupby(["method", "operating_point", "threshold"])[metrics]
+    grouped = seed_summary.groupby(["method", "operating_point"])[metrics]
 
     mean = grouped.mean().add_suffix("_mean")
     std = grouped.std(ddof=1).add_suffix("_sd")
@@ -531,7 +504,6 @@ def aggregate_results(seed_summary: pd.DataFrame) -> pd.DataFrame:
 
 def paired_tests_vs_random(seed_summary: pd.DataFrame) -> pd.DataFrame:
     """Run paired t-tests against Random Replay across seeds."""
-    baseline = "Random Replay"
     metrics = [
         "avg_forgetting",
         "avg_forgetting_excluding_final",
@@ -550,10 +522,8 @@ def paired_tests_vs_random(seed_summary: pd.DataFrame) -> pd.DataFrame:
             aggfunc="mean",
         )
 
-        if baseline not in pivot.columns:
-            continue
-
         for col in pivot.columns:
+            baseline = "Random Replay (validation)" if col.endswith(" (validation)") else "Random Replay"
             if col == baseline:
                 continue
 
@@ -591,18 +561,7 @@ def save_plots(agg: pd.DataFrame, out_dir: Path) -> None:
         ("final_false_positive_rate_mean", "final_false_positive_rate_sd", "False Positive Rate", "v2_multiseed_false_positive_rate.png"),
     ]
 
-    # Keep the most paper-relevant operating points.
-    keep = [
-        "Naive Sequential",
-        "Uncertainty Replay",
-        "Random Replay",
-        "Hybrid Replay threshold 0.85",
-        "Hybrid Replay threshold 0.75",
-    ]
-
-    data = agg[agg["operating_point"].isin(keep)].copy()
-    data["operating_point"] = pd.Categorical(data["operating_point"], categories=keep, ordered=True)
-    data = data.sort_values("operating_point")
+    data = agg.sort_values("operating_point")
 
     for mean_col, sd_col, ylabel, filename in plot_specs:
         plt.figure(figsize=(10, 6))
@@ -623,7 +582,7 @@ def save_plots(agg: pd.DataFrame, out_dir: Path) -> None:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--data-dir", type=str, default="data/raw")
-    parser.add_argument("--out-dir", type=str, default="results/v2_multiseed")
+    parser.add_argument("--out-dir", type=str, default="results/official_split")
     parser.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5])
     parser.add_argument("--memory-size", type=int, default=6000)
     parser.add_argument("--add-per-task", type=int, default=1000)
@@ -634,15 +593,45 @@ def main():
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    df = load_unsw(data_dir)
+    train_path = data_dir / "UNSW_NB15_training-set.csv"
+    test_path = data_dir / "UNSW_NB15_testing-set.csv"
+    raw_train, raw_test = read_unsw(train_path), read_unsw(test_path)
+    if not raw_train.columns.equals(raw_test.columns):
+        raise ValueError("Official train and test columns differ")
+    train, test = isolate_official_splits(raw_train, raw_test)
+    thresholds = list(np.round(np.arange(0.05, 1.00, 0.05), 2)) + [0.99, 0.999, 1.0]
+    metadata = {
+        "protocol": "official_split_first_task_scaling_v1",
+        "python_version": platform.python_version(),
+        "dependencies": {
+            name: version(name)
+            for name in ("numpy", "pandas", "scipy", "scikit-learn", "matplotlib")
+        },
+        "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        "task_order": [name for name, _ in TASKS],
+        "seeds": args.seeds,
+        "memory_size": args.memory_size,
+        "add_per_task": args.add_per_task,
+        "epochs_per_task": args.epochs_per_task,
+        "validation_fraction": 0.20,
+        "target_validation_fpr": 0.10,
+        "threshold_grid": thresholds,
+        "files": {
+            path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in (train_path, test_path)
+        },
+        "raw_counts": {"train": len(raw_train), "test": len(raw_test)},
+        "after_feature_deduplication": {"train": len(train), "test": len(test)},
+    }
+    (out_dir / "run_metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
 
     all_task_metrics = []
 
     method_configs = [
-        ("Naive Sequential", "none", [0.50]),
-        ("Random Replay", "random", [0.50]),
-        ("Uncertainty Replay", "uncertainty", [0.50]),
-        ("Hybrid Replay", "hybrid", [0.50, 0.75, 0.85]),
+        ("Naive Sequential", "none"),
+        ("Random Replay", "random"),
+        ("Uncertainty Replay", "uncertainty"),
+        ("Hybrid Replay", "hybrid"),
     ]
 
     for seed in args.seeds:
@@ -650,12 +639,12 @@ def main():
         print(f"SEED {seed}")
         print("=" * 80)
 
-        raw_tasks = build_disjoint_normal_tasks(df, seed=seed)
+        raw_tasks = build_disjoint_normal_tasks(train, test, seed=seed)
         preprocessor = make_preprocessor(raw_tasks)
         tasks = transform_tasks(raw_tasks, preprocessor)
 
-        for method_name, replay_strategy, thresholds in method_configs:
-            print(f"Running {method_name} | replay={replay_strategy} | thresholds={thresholds}")
+        for method_name, replay_strategy in method_configs:
+            print(f"Running {method_name} | replay={replay_strategy}")
 
             method_metrics = run_method_for_seed(
                 tasks=tasks,
